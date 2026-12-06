@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a [Baileys](https://github.com/WhiskeySockets/Baileys) fork maintained by **WOLF TECH**. It preserves the upstream API while adding native group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.0**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys). It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 
@@ -152,6 +152,148 @@ Download any normal media sent to the group with
 npx tsx ./Example/test-media-download.ts [group-jid]
 ```
 
+## View-once media
+
+A view-once arrives as an envelope around the real media. Unwrap it
+with `extractViewOnceMedia`, then download it with
+`downloadViewOnceMessage`:
+
+```ts
+import { extractViewOnceMedia, downloadViewOnceMessage } from 'wolfsocket'
+
+const extracted = extractViewOnceMedia(msg.message)
+if (!extracted?.isViewOnce) return
+
+const buffer = await downloadViewOnceMessage(msg, 'buffer', {}, {
+	logger: { level: 'silent' },
+	reuploadRequest: sock.updateMediaMessage
+})
+// buffer is the image / video / audio bytes
+```
+
+`downloadViewOnceMessage` re-requests the file from the sender when
+the message arrived without a download URL — that is what
+`reuploadRequest` is for.
+
+### Android identity
+
+A desktop browser identity only receives view-once as content-less
+stubs: no media key, no URL, nothing to download. Connect with an
+Android identity and the full view-once arrives:
+
+```ts
+import makeWASocket, { Browsers } from 'wolfsocket'
+const sock = makeWASocket({ auth: state, browser: Browsers.android('Chrome') })
+```
+
+Live-tested 2026-11-28: a Mac/Chrome companion only got stubs, an
+Android one got the full view-once. The test scripts are
+`Example/test-view-once-download.ts` and
+`Example/test-view-once-android.ts`.
+
+### Cache on arrival
+
+The message store is wiped on restart, and the quoted copy inside a
+reply is stripped of media keys, so neither is reliable when you want
+the media later — for example, replying to a view-once to retrieve
+it. The reliable pattern is to save the media the moment it arrives:
+download it in the `messages.upsert` handler and store it keyed by
+the message's stanza ID, then read it back by that ID when asked.
+
+## App-state patches (mute, archive, pin)
+
+Mute, archive, chat pin, clear and delete are not message sends —
+they are encrypted app-state patches. The phone and the companion
+both keep a copy of the app state, and every patch is encrypted with
+the 32-byte app-state sync key. Without the right key the server
+rejects the patch and can log the session out, so getting the key
+right is the whole job.
+
+### The sync key
+
+The key's ID lives in `creds.myAppStateKeyId`; the key itself lives
+in the auth store under the type `'app-state-sync-key'`:
+
+```ts
+const getAppStateSyncKey = async (keyId: string) => {
+	const { [keyId]: key } = await authState.keys.get('app-state-sync-key', [keyId])
+	return key
+}
+```
+
+The key arrives from the phone in an `APP_STATE_SYNC_KEY_SHARE`
+protocol message. The library stores it in the key store and emits
+`creds.update` with the new `myAppStateKeyId`, so the session file
+picks it up. If a key arrives while some collections are blocked on
+a missing key, those collections are re-synced — the same
+blocked-then-retry behaviour WhatsApp Web has.
+
+If the stored key for the current ID is missing on connect (for
+example, a session created before the key was shared), ask the phone
+for it once with `makeSyncKeyAutoResolver`:
+
+```ts
+import { makeSyncKeyAutoResolver } from 'wolfsocket'
+
+const resolveSyncKey = makeSyncKeyAutoResolver({
+	authState: state,
+	requestKey: sock.requestAppStateSyncKey
+})
+await resolveSyncKey() // 'present' | 'requested' | 'no-id' | 'already-asked' | 'failed'
+```
+
+A failed ask is not remembered, so the next connect tries again.
+
+### Archive / unarchive
+
+```ts
+// lastMessages: the chat's recent messages, latest first —
+// required for the archive patch (same as clear/delete)
+await sock.archiveChat(jid, true, lastMessages)
+await sock.archiveChat(jid, false, lastMessages)
+```
+
+### Mute / unmute
+
+Mute is an absolute end timestamp in a patch:
+
+```ts
+await sock.chatModify({ mute: Date.now() + 60 * 60_000 }, jid) // mute 1 hour
+await sock.chatModify({ mute: null }, jid)                      // unmute
+```
+
+The socket echoes the change back as `chats.update` with
+`muteEndTime` set (or `null` after unmuting).
+
+### Pin / unpin a message
+
+```ts
+// duration in seconds: 86400 (24h), 604800 (7d) or 2592000 (30d)
+await sock.pinMessage(jid, msg.key, 86400)
+await sock.unpinMessage(jid, msg.key)
+```
+
+The message must exist in the chat first — pinning a message that
+is not there gets the account flagged, so the call refuses it
+instead of sending.
+
+### The generic patch
+
+Everything above goes through `chatModify`, which turns a
+modification into an app patch and encrypts it with the sync key:
+
+```ts
+const chatModify = (mod: ChatModification, jid: string) => {
+	const patch = chatModificationToAppPatch(mod, jid)
+	return appPatch(patch)
+}
+```
+
+Test the archive flow end to end with
+`Example/test-group-archive.ts` / `test-group-unarchive.ts`, mute
+with `Example/test-mute-group.ts`, and view-once with
+`Example/test-view-once-download.ts`.
+
 ## Native Markdown tables
 
 Send an AI response containing Markdown pipe tables through `markdownTable`. WhatsApp renders each detected table with its native rich-table interface while preserving surrounding prose.
@@ -262,6 +404,9 @@ These fields do not convert a WebP file into WhatsApp's signed premium `applicat
 
 ## Differences from upstream Baileys
 
+- View-once downloads: `extractViewOnceMedia()` and `downloadViewOnceMessage()` (with `reuploadRequest` for sender re-request), plus the documented Android-identity requirement — desktop identities only receive stubs.
+- App-state patches that work with the phone's sync key: `archiveChat()`, `chatModify()` (mute, clear, delete, pin), `pinMessage()` / `unpinMessage()` with the 24h / 7d / 30d durations, and `makeSyncKeyAutoResolver()` which asks the phone for a missing sync key once on connect. Blocked collections re-sync when the key arrives.
+- Chat themes and wallpapers: `setGroupColorScheme()`, `setGroupWallpaper()`, `resetGroupWallpaper()`, `clearChatTheme()` and the DM equivalents.
 - Adds `sock.sendGroupStatus()` for text and media group-status updates.
 - Adds Markdown-to-native-table parsing through the `markdownTable` message property.
 - Adds `sock.sendArticleCard()` for external-ad reply article cards.
