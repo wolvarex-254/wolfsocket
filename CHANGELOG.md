@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### README: view-once and app-state patches documented (2026-12-06)
+
+- **README** — no longer just points at Baileys. New sections document
+  the view-once approach (`extractViewOnceMedia`,
+  `downloadViewOnceMessage`, the Android-identity requirement and the
+  cache-on-arrival pattern) and the app-state patch approach (the sync
+  key, `makeSyncKeyAutoResolver`, `archiveChat`, `chatModify` mute,
+  `pinMessage` / `unpinMessage`, and the generic patch). The
+  "Differences from upstream Baileys" list now includes view-once,
+  app-state patches and chat themes.
+
 ### QR link runner and group archive test (2026-11-28)
 
 - **`Example/qr-link.ts`** — new QR link runner for testing. Prints the
