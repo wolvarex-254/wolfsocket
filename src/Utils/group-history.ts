@@ -1023,3 +1023,8 @@ export const buildGroupHistoryReportingNode = (tokens: GroupHistoryReportingToke
 		}))
 	}
 }
+
+/** wolfsocket compat alias: wire format is upstream's group-history bundle. */
+export const GROUP_HISTORY_BUNDLE_MIMETYPE = GROUP_HISTORY_MIMETYPE
+export const encodeGroupHistoryBundle = (messages: WAMessage[]) =>
+	Buffer.from(encodeGroupHistory({ messages: messages.filter(m => m.key) }))

@@ -61,6 +61,8 @@ import { markdownToAIRichResponse } from './rich-response'
 import { prepareStickerPackMessage } from './sticker-pack'
 import { canCarryStickerSound, readStickerSound, wrapSoundSticker } from './sticker-sound'
 
+import type { WolfNativeFlowButton, WolfWolfNativeFlowButtonShorthand } from '../Types/Message'
+
 type ExtractByKey<T, K extends PropertyKey> = T extends Record<K, any> ? T : never
 type RequireKey<T, K extends keyof T> = T & {
 	[P in K]-?: Exclude<T[P], null | undefined>
@@ -78,6 +80,10 @@ type MediaUploadData = {
 	fileName?: string
 	jpegThumbnail?: string
 	mimetype?: string
+	isAiSticker?: boolean
+	isAvatar?: boolean
+	isLottie?: boolean
+	accessibilityLabel?: string
 	width?: number
 	height?: number
 	waveform?: Uint8Array
@@ -418,6 +424,15 @@ export const prepareWAMessageMedia = async (
 		delete obj.videoMessage
 	}
 
+	if (obj.stickerMessage) {
+		// wolfsocket enhanced sticker fields
+		if (typeof uploadData.isAiSticker === 'boolean') obj.stickerMessage.isAiSticker = uploadData.isAiSticker
+		if (typeof uploadData.isAvatar === 'boolean') obj.stickerMessage.isAvatar = uploadData.isAvatar
+		if (typeof uploadData.isLottie === 'boolean') obj.stickerMessage.isLottie = uploadData.isLottie
+		if (typeof uploadData.accessibilityLabel === 'string') obj.stickerMessage.accessibilityLabel = uploadData.accessibilityLabel
+		obj.stickerMessage.stickerSentTs ||= Date.now()
+	}
+
 	if (cacheableKey) {
 		logger?.debug({ cacheableKey }, 'set cache')
 		await options.mediaCache!.set(cacheableKey, WAProto.Message.encode(obj).finish())
@@ -492,6 +507,136 @@ export const hasNonNullishProperty = <K extends PropertyKey>(
 
 function hasOptionalProperty<T, K extends PropertyKey>(obj: T, key: K): obj is WithKey<T, K> {
 	return typeof obj === 'object' && obj !== null && key in obj && (obj as any)[key] !== null
+}
+
+/**
+ * Build the native-flow button array for an interactiveMessage.
+ *
+ * Each entry of `nativeFlow` is either a shorthand button ({ id }, { copy },
+ * { url }, { call }, { sections }) or an already-shaped native-flow row
+ * which is passed through untouched.
+ *
+ * Optional top-level extras:
+ * - offerText (+ offerUrl, offerCode, offerExpiration) -> limited_time_offer
+ * - optionText (+ optionTitle) -> bottom_sheet
+ */
+export const prepareNativeFlowButtons = (
+	message: {
+		nativeFlow: WolfNativeFlowButton[] | { buttons: WolfNativeFlowButton[] }
+		offerText?: string
+		offerUrl?: string
+		offerCode?: string
+		offerExpiration?: number
+		optionText?: string
+		optionTitle?: string
+	}
+): proto.Message.InteractiveMessage.INativeFlowMessage => {
+	const buttons = message.nativeFlow
+	const isButtonsFieldArray = Array.isArray(buttons)
+	const correctedField = isButtonsFieldArray ? buttons : buttons.buttons
+	const messageParamsJson: { limited_time_offer?: unknown; bottom_sheet?: unknown } = {}
+	if (hasOptionalProperty(message, 'offerText') && !!message.offerText) {
+		Object.assign(messageParamsJson, {
+			limited_time_offer: {
+				text: message.offerText,
+				url: message.offerUrl,
+				copy_code: message.offerCode,
+				expiration_time: message.offerExpiration
+			}
+		})
+	}
+	if (hasOptionalProperty(message, 'optionText') && !!message.optionText) {
+		Object.assign(messageParamsJson, {
+			bottom_sheet: {
+				in_thread_buttons_limit: 1,
+				divider_indices: Array.from({ length: correctedField.length }, (_, index) => index),
+				list_title: message.optionTitle || '📄 Select Options',
+				button_title: message.optionText
+			}
+		})
+	}
+	return {
+		buttons: correctedField.map(button => {
+			const shorthand = button as WolfWolfNativeFlowButtonShorthand
+			const buttonText = shorthand.text || shorthand.buttonText
+			const buttonIcon = shorthand.icon?.toUpperCase()
+			if (hasOptionalProperty(button, 'id') && !!button.id) {
+				return {
+					name: 'quick_reply',
+					buttonParamsJson: JSON.stringify({
+						display_text: buttonText || '👉🏻 Click',
+						id: button.id,
+						icon: buttonIcon
+					})
+				}
+			} else if (hasOptionalProperty(button, 'copy') && !!button.copy) {
+				return {
+					name: 'cta_copy',
+					buttonParamsJson: JSON.stringify({
+						display_text: buttonText || '📋 Copy',
+						copy_code: button.copy,
+						icon: buttonIcon
+					})
+				}
+			} else if (hasOptionalProperty(button, 'url') && !!button.url) {
+				return {
+					name: 'cta_url',
+					buttonParamsJson: JSON.stringify({
+						display_text: buttonText || '🌐 Visit',
+						url: button.url,
+						merchant_url: button.url,
+						webview_interaction: button.useWebview,
+						icon: buttonIcon
+					})
+				}
+			} else if (hasOptionalProperty(button, 'call') && !!button.call) {
+				return {
+					name: 'cta_call',
+					buttonParamsJson: JSON.stringify({
+						display_text: buttonText || '📞 Call',
+						phone_number: button.call,
+						icon: buttonIcon
+					})
+				}
+			} else if (hasOptionalProperty(button, 'sections') && !!button.sections) {
+				return {
+					name: 'single_select',
+					buttonParamsJson: JSON.stringify({
+						title: buttonText || '📋 Select',
+						sections: button.sections,
+						icon: buttonIcon
+					})
+				}
+			}
+			return button as proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton
+		}),
+		messageParamsJson: JSON.stringify(messageParamsJson)
+	}
+}
+
+/** Media types that are valid at the top of an interactiveMessage header. */
+export const hasValidInteractiveHeader = (message: WAMessageContent): boolean => {
+	return !!(
+		message.imageMessage ||
+		message.videoMessage ||
+		message.documentMessage ||
+		message.productMessage ||
+		message.locationMessage
+	)
+}
+
+/**
+ * Determines whether a message needs a biz binary node on the outgoing stanza.
+ * Interactive shapes (buttons/list/template/native-flow) are rejected or
+ * rendered stripped without it.
+ */
+export const shouldIncludeBizBinaryNode = (message: WAMessageContent): boolean => {
+	return !!(
+		message.buttonsMessage ||
+		message.listMessage ||
+		message.templateMessage ||
+		(message.interactiveMessage && message.interactiveMessage.nativeFlowMessage)
+	)
 }
 
 export const generateWAMessageContent = async (
@@ -597,6 +742,105 @@ export const generateWAMessageContent = async (
 			key: message.delete,
 			type: WAProto.Message.ProtocolMessage.Type.REVOKE
 		}
+	} else if (hasNonNullishProperty(message, 'chatTheme')) {
+		// Chat theme (colour scheme and/or wallpaper), sent as a
+		// CHAT_THEME_SETTING protocol message. `chatThemeId` is a
+		// WhatsApp theme name ('Royal-Blue'); it is normalised to the
+		// colour-scheme form by adding '@Tonal' when it has no '@'.
+		const theme = message.chatTheme || {}
+		const themeSetting: proto.Message.IChatThemeSetting = {
+			settingTimestampMs: theme.settingTimestampMs ?? Date.now()
+		}
+
+		if (theme.clearTheme === true) {
+			themeSetting.clearTheme = true
+		}
+
+		if (theme.colorSchemeId || theme.chatThemeId) {
+			const colorSchemeId =
+				theme.colorSchemeId ||
+				(String(theme.chatThemeId).includes('@') ? theme.chatThemeId : `${theme.chatThemeId}@Tonal`)
+
+			themeSetting.colorSchemeId = String(colorSchemeId)
+		}
+
+		if (theme.defaultWallpaper !== undefined) {
+			const defaultWallpaper =
+				typeof theme.defaultWallpaper === 'boolean'
+					? { isDoodleEnabled: theme.defaultWallpaper }
+					: theme.defaultWallpaper
+
+			themeSetting.defaultWallpaper = proto.Message.ChatDefaultWallpaper.fromObject(defaultWallpaper)
+		}
+
+		if (theme.solidColor !== undefined) {
+			const solidColor = theme.solidColor
+			const hexToArgb = (value: string | number | undefined, fallback: number) => {
+				if (typeof value === 'number') {
+					return value >= 0 && value <= 0xffffff ? (0xff000000 | value) >>> 0 : value >>> 0
+				}
+
+				if (typeof value !== 'string') {
+					return fallback
+				}
+
+				const hex = value.trim().replace(/^#/, '').replace(/^0x/i, '')
+				if (/^[0-9a-f]{6}$/i.test(hex)) {
+					return (0xff000000 | parseInt(hex, 16)) >>> 0
+				}
+
+				if (/^[0-9a-f]{8}$/i.test(hex)) {
+					return parseInt(hex, 16) >>> 0
+				}
+
+				return fallback
+			}
+
+			const solid: proto.Message.IChatSolidColorWallpaper = {
+				backgroundLightArgb: hexToArgb(solidColor.colorLight ?? solidColor.color, 0xffffffff),
+				backgroundDarkArgb: hexToArgb(solidColor.colorDark ?? solidColor.color, 0xff000000),
+				isDoodleEnabled: solidColor.isDoodleEnabled ?? false
+			}
+
+			if (solidColor.doodleColorLight !== undefined) {
+				solid.doodleLightArgb = hexToArgb(solidColor.doodleColorLight, 0)
+			}
+
+			if (solidColor.doodleColorDark !== undefined) {
+				solid.doodleDarkArgb = hexToArgb(solidColor.doodleColorDark, 0)
+			}
+
+			themeSetting.solidColor = proto.Message.ChatSolidColorWallpaper.fromObject(solid)
+		}
+
+		if (theme.stockImage) {
+			const wallpaper = theme.stockImage
+
+			themeSetting.stockImage = proto.Message.ChatStockImageWallpaper.fromObject({
+				stockImageId: wallpaper.stockImageId || wallpaper.id,
+				dimLevel:
+					wallpaper.dimLevel ?? (wallpaper.opacity !== undefined ? wallpaper.opacity / 100 : (theme.dimLevel ?? 0))
+			})
+		}
+
+		if (theme.animatedWallpaper) {
+			const wallpaper = theme.animatedWallpaper
+
+			themeSetting.animatedWallpaper = proto.Message.ChatAnimatedWallpaper.fromObject({
+				animatedWallpaperId: wallpaper.animatedWallpaperId || wallpaper.id,
+				dimLevel:
+					wallpaper.dimLevel ?? (wallpaper.opacity !== undefined ? wallpaper.opacity / 100 : (theme.dimLevel ?? 0))
+			})
+		}
+
+		if (Object.keys(themeSetting).length > 1) {
+			m.protocolMessage = {
+				type: proto.Message.ProtocolMessage.Type.CHAT_THEME_SETTING,
+				chatThemeSetting: proto.Message.ChatThemeSetting.fromObject(themeSetting)
+			}
+		} else {
+			throw new Boom('chatTheme requires a color scheme, wallpaper, or clearTheme setting', { statusCode: 400 })
+		}
 	} else if (hasNonNullishProperty(message, 'forward')) {
 		m = generateForwardMessageContent(message.forward, message.force)
 	} else if (hasNonNullishProperty(message, 'disappearingMessagesInChat')) {
@@ -672,7 +916,7 @@ export const generateWAMessageContent = async (
 				break
 		}
 	} else if (hasOptionalProperty(message, 'ptv') && message.ptv && !(options.jid && isJidNewsletter(options.jid))) {
-		const { videoMessage } = await prepareWAMessageMedia({ video: message.video }, options)
+		const { videoMessage } = await prepareWAMessageMedia({ video: message.video! }, options)
 		m.ptvMessage = videoMessage
 	} else if (hasNonNullishProperty(message, 'product')) {
 		const { imageMessage } = await prepareWAMessageMedia({ image: message.product.productImage }, options)
@@ -716,7 +960,7 @@ export const generateWAMessageContent = async (
 			m.eventMessage.reminderOffsetSec = message.event.reminderOffsetSec
 		}
 	} else if (hasNonNullishProperty(message, 'poll')) {
-		message.poll.selectableCount ||= 0
+		message.poll.selectableCount = message.poll.selectableOptionsCount ?? message.poll.selectableCount ?? 0
 		message.poll.toAnnouncementGroup ||= false
 
 		if (!Array.isArray(message.poll.values)) {
@@ -727,6 +971,23 @@ export const generateWAMessageContent = async (
 			throw new Boom(`poll.selectableCount in poll should be >= 0 and <= ${message.poll.values.length}`, {
 				statusCode: 400
 			})
+		}
+
+		// wolfsocket quiz/timed poll extras
+		const pollType = message.poll.pollType ?? proto.Message.PollType.POLL
+		if (pollType === proto.Message.PollType.QUIZ) {
+			if (message.poll.selectableCount !== 1) {
+				throw new Boom('quiz polls must allow exactly one selection', { statusCode: 400 })
+			}
+			if (!message.poll.correctAnswer) {
+				throw new Boom('quiz polls need a correctAnswer', { statusCode: 400 })
+			}
+			if (!message.poll.values.includes(message.poll.correctAnswer)) {
+				throw new Boom('quiz correctAnswer must be one of the poll values', { statusCode: 400 })
+			}
+		}
+		if (message.poll.endTime !== undefined && message.poll.endTime <= Date.now() / 1000) {
+			throw new Boom('poll endTime must be in the future', { statusCode: 400 })
 		}
 
 		m.messageContextInfo = {
@@ -748,6 +1009,11 @@ export const generateWAMessageContent = async (
 			name: message.poll.name,
 			selectableOptionsCount: message.poll.selectableCount,
 			pollContentType: contentType && proto.Message.PollContentType[contentType],
+			pollType,
+			correctAnswer: message.poll.correctAnswer ? { optionName: message.poll.correctAnswer } : undefined,
+			endTime: message.poll.endTime,
+			hideParticipantName: message.poll.hideParticipantName,
+			allowAddOption: message.poll.allowAddOption,
 			options: message.poll.values.map((optionName, index) => {
 				const imageHash = optionImageHashes?.[index]
 				if (!imageHash) return { optionName }
@@ -771,6 +1037,23 @@ export const generateWAMessageContent = async (
 				m.pollCreationMessage = pollCreationMessage
 			}
 		}
+	} else if (hasNonNullishProperty(message, 'pollAddOption')) {
+		// wolfsocket: add one option to an existing poll; hash matches vote aggregation
+		if (!message.pollAddOption.option) {
+			throw new Boom('pollAddOption needs an option', { statusCode: 400 })
+		}
+		m.pollAddOptionMessage = {
+			pollCreationMessageKey: message.pollAddOption.pollCreationMessageKey,
+			addOption: {
+				optionName: message.pollAddOption.option,
+				optionHash: sha256(Buffer.from(message.pollAddOption.option)).toString()
+			}
+		}
+	} else if (hasNonNullishProperty(message, 'pollUpdateMessage')) {
+		// wolfsocket: raw poll vote passthrough for callers that encrypted the vote themselves
+		m.pollUpdateMessage = message.pollUpdateMessage
+	} else if (hasNonNullishProperty(message, 'pollAddOptionMessage')) {
+		m.pollAddOptionMessage = message.pollAddOptionMessage
 	} else if (hasNonNullishProperty(message, 'album')) {
 		m.albumMessage = {
 			expectedImageCount: message.album.expectedImageCount,
@@ -815,12 +1098,99 @@ export const generateWAMessageContent = async (
 	} else if (hasNonNullishProperty(message, 'pollVote') || hasNonNullishProperty(message, 'eventResponse')) {
 		throw new Boom('pollVote and eventResponse can only be sent through sendMessage', { statusCode: 400 })
 	} else {
-		m = await prepareWAMessageMedia(message, options)
+		m = await prepareWAMessageMedia(message as any, options)
 	}
 
-	if (hasOptionalProperty(message, 'viewOnce') && !!message.viewOnce) {
+	// Interactive messages: native-flow buttons wrap the content built above
+	// (a text body, or a prepared media header). `interactiveButtons` is the
+	// gifted-btns-style alias for `nativeFlow`. This is a second stage, not
+	// another branch of the chain above: `{ text, nativeFlow }` must reach
+	// here, and the text branch above would swallow it first.
+	if ('nativeFlow' in message || 'interactiveButtons' in message) {
+		const flowButtons = message.nativeFlow ?? message.interactiveButtons
+		if (!flowButtons) {
+			throw new Boom('nativeFlow buttons are required', { statusCode: 400 })
+		}
+		const flowMessage = { ...message, nativeFlow: flowButtons }
+		const interactiveMessage: proto.Message.IInteractiveMessage = {
+			nativeFlowMessage: prepareNativeFlowButtons(flowMessage)
+		}
+		if (hasOptionalProperty(message, 'bizJid')) {
+			interactiveMessage.collectionMessage = {
+				bizJid: message.bizJid,
+				id: message.id,
+				messageVersion: 1
+			}
+		} else if (hasOptionalProperty(message, 'shopSurface')) {
+			interactiveMessage.shopStorefrontMessage = {
+				surface: message.shopSurface as unknown as proto.Message.InteractiveMessage.ShopMessage.Surface,
+				id: message.id,
+				messageVersion: 1
+			}
+		}
+		if (hasOptionalProperty(message, 'text')) {
+			interactiveMessage.body = { text: message.text }
+		} else {
+			if (hasOptionalProperty(message, 'caption')) {
+				const isValidHeader = hasValidInteractiveHeader(m)
+				if (!isValidHeader) {
+					throw new Boom('Invalid media type for interactive message header', { statusCode: 400 })
+				}
+				interactiveMessage.header = {
+					title: message.title || '',
+					subtitle: message.subtitle || '',
+					hasMediaAttachment: isValidHeader
+				}
+				interactiveMessage.body = { text: message.caption }
+			}
+			// NOTE: the reference also sets interactiveMessage.jpegThumbnail
+			// from message.thumbnail, but neither proto defines that field on
+			// InteractiveMessage, so it is dropped on encode — omitted here.
+			if (interactiveMessage.header) {
+				Object.assign(interactiveMessage.header, m)
+			}
+		}
+		if (hasOptionalProperty(message, 'audioFooter')) {
+			const { audioMessage } = await prepareWAMessageMedia({ audio: message.audioFooter! }, options)
+			interactiveMessage.footer = {
+				audioMessage,
+				hasMediaAttachment: true
+			}
+		} else if (hasOptionalProperty(message, 'footer')) {
+			interactiveMessage.footer = { text: message.footer }
+		}
+		m = { interactiveMessage }
+	}
+
+	// View-once text (and media) in the V2 envelope: the official client sends
+	// viewOnceMessageV2 — or the voice-note-capable viewOnceMessageV2Extension —
+	// with the viewOnce flag on the inner message itself. The old v1 envelope is
+	// kept for plain `viewOnce`, which predates view-once text.
+	if (
+		(hasOptionalProperty(message, 'viewOnceV2') && !!message.viewOnceV2) ||
+		(hasOptionalProperty(message, 'viewOnceV2Extension') && !!message.viewOnceV2Extension)
+	) {
+		if (m.extendedTextMessage) {
+			m.extendedTextMessage.viewOnce = true
+		} else if (m.imageMessage) {
+			m.imageMessage.viewOnce = true
+		} else if (m.videoMessage) {
+			m.videoMessage.viewOnce = true
+		} else if (m.ptvMessage) {
+			m.ptvMessage.viewOnce = true
+		} else if (m.audioMessage) {
+			m.audioMessage.viewOnce = true
+		}
+
+		if (hasOptionalProperty(message, 'viewOnceV2') && !!message.viewOnceV2) {
+			m = { viewOnceMessageV2: { message: m } }
+		} else {
+			m = { viewOnceMessageV2Extension: { message: m } }
+		}
+	} else if (hasOptionalProperty(message, 'viewOnce') && !!message.viewOnce) {
 		m = { viewOnceMessage: { message: m } }
 	}
+
 
 	if (
 		(hasOptionalProperty(message, 'mentions') && message.mentions?.length) ||
@@ -1397,6 +1767,19 @@ export const downloadMediaMessage = async <Type extends 'buffer' | 'stream'>(
 		return stream
 	}
 }
+
+/**
+ * Whether the outgoing content is view once media (image, video, round video or audio).
+ * WA Web tags these sends with a `<meta view_once="true"/>` stanza node.
+ * Looks through a disappearing message wrapper. View once wrappers around
+ * anything else (e.g. buttons wrapped so they render) don't count.
+ */
+export const isViewOnceMessage = (content: WAMessageContent | null | undefined) => {
+	const inner = content?.ephemeralMessage?.message ?? content
+	const wrapped = (inner?.viewOnceMessage || inner?.viewOnceMessageV2 || inner?.viewOnceMessageV2Extension)?.message
+	return !!(wrapped?.imageMessage || wrapped?.videoMessage || wrapped?.ptvMessage || wrapped?.audioMessage)
+}
+
 
 /**
  * Media kinds a view once message can carry. `ptv` is a round video; it

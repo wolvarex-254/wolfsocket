@@ -32,9 +32,10 @@ const makeHarness = (recipientDevices: FullJid[] = devices, initialMemory: Recor
 	const deviceCache = new Map<string, FullJid[]>()
 	const members = new Set<string>()
 	for (const device of recipientDevices) {
-		const cached = deviceCache.get(device.user) || []
+		const cacheKey = jidEncode(device.user, device.server === 'hosted.lid' ? 'lid' : device.server === 'hosted' ? 's.whatsapp.net' : device.server)
+		const cached = deviceCache.get(cacheKey) || []
 		cached.push(device)
-		deviceCache.set(device.user, cached)
+		deviceCache.set(cacheKey, cached)
 		members.add(jidEncode(device.user, device.server))
 	}
 
@@ -80,7 +81,20 @@ const makeHarness = (recipientDevices: FullJid[] = devices, initialMemory: Recor
 		},
 		ev: {},
 		sendNode,
-		registerSocketEndHandler: jest.fn()
+		registerSocketEndHandler: jest.fn(),
+		registerConnectionEndHandler: jest.fn(),
+		generateMessageTag: () => 'test-tag',
+		updateBlockStatus: jest.fn(),
+		messageSecretStore: { get: async () => undefined, set: async () => {}, delete: async () => {}, remember: () => {}, lookup: async () => undefined, forget: () => {} },
+		query: jest.fn(),
+		executeUSyncQuery: async () => ({ list: [] }),
+		fetchPrivacySettings: jest.fn(),
+		groupMetadata: jest.fn(),
+		groupToggleEphemeral: jest.fn(),
+		refreshMediaConn: jest.fn(),
+		getMediaHost: () => 'mmg.whatsapp.net',
+		upsertMessage: jest.fn(),
+		messageMutex: { mutex: async (fn: any) => fn() }
 	})
 
 	const socket = makeMessagesSocket({

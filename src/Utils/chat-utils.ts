@@ -1057,6 +1057,21 @@ export const processSyncAction = (
 		if (!isInitialSync) {
 			ev.emit('chats.delete', [id!])
 		}
+	} else if (action?.clearChatAction || type === 'clearChat') {
+		// a clear from another device arrives as an app-state patch with only a
+		// messageRange; fold it into chats.update with an empty messages list so
+		// listeners can see the chat was cleared. Like delete, only emit outside
+		// the initial sync — during the initial sync a clear is just part of the
+		// baseline state.
+		if (!isInitialSync) {
+			ev.emit('chats.update', [
+				{
+					id,
+					messages: [],
+					conditional: getChatUpdateConditional(id!, action?.clearChatAction?.messageRange)
+				}
+			])
+		}
 	} else if (action?.labelEditAction) {
 		const {
 			name,
@@ -1139,6 +1154,13 @@ export const processSyncAction = (
 			setting: 'notificationActivitySetting',
 			value: action.notificationActivitySettingAction.notificationActivitySetting
 		})
+	} else if (action?.settingsSyncAction) {
+		// Global settings sync — carries the default notification
+		// tone ids (defaultNotificationToneId,
+		// groupDefaultNotificationToneId, notificationToneId,
+		// statusNotificationToneId). Per-chat tones have no sync
+		// action: they are a phone-local setting.
+		ev.emit('settings.update', { setting: 'settingsSync', value: action.settingsSyncAction })
 	} else if (action?.lidContactAction) {
 		ev.emit('contacts.upsert', [
 			{

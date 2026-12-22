@@ -158,6 +158,13 @@ type ViewOnce = {
 	viewOnce?: boolean
 }
 
+type ViewOnceV2 = {
+	/** wolfsocket: send as view-once using the V2 envelope (required for view-once text) */
+	viewOnceV2?: boolean
+	/** wolfsocket: V2 extension envelope (voice-note-capable variant) */
+	viewOnceV2Extension?: boolean
+}
+
 type Editable = {
 	edit?: WAMessageKey
 }
@@ -169,6 +176,8 @@ type WithDimensions = {
 export type PollMessageOptions = {
 	name: string
 	selectableCount?: number
+	/** wolfsocket alias for selectableCount, matching the proto field name; wins if both given */
+	selectableOptionsCount?: number
 	values: string[]
 	/**
 	 * Poll option type. Defaults to text options.
@@ -181,6 +190,16 @@ export type PollMessageOptions = {
 	/** 32 byte message secret to encrypt poll selections */
 	messageSecret?: Uint8Array
 	toAnnouncementGroup?: boolean
+	/** wolfsocket: 0 = regular poll, 1 = quiz (one correct answer); defaults to 0 */
+	pollType?: proto.Message.PollType
+	/** wolfsocket: correct option for a quiz poll; must be one of values */
+	correctAnswer?: string
+	/** wolfsocket: unix seconds when the poll closes; must be in the future */
+	endTime?: number
+	/** wolfsocket: hide voter names in results */
+	hideParticipantName?: boolean
+	/** wolfsocket: let participants add their own options */
+	allowAddOption?: boolean
 }
 
 export type PollAddOptionOptions = {
@@ -296,6 +315,11 @@ export type AnyMediaMessageContent = (
 	| ({
 			sticker: WAMediaUpload
 			isAnimated?: boolean
+			/** wolfsocket: mark sticker as WhatsApp AI generated */
+			isAiSticker?: boolean
+			isAvatar?: boolean
+			isLottie?: boolean
+			accessibilityLabel?: string
 			/** sound to play with the sticker: Ogg Opus or MP4/M4A, at most 1 MB and 30 seconds */
 			sound?: WAMediaUpload
 	  } & WithDimensions)
@@ -413,6 +437,45 @@ export type WASendableProduct = Omit<proto.Message.ProductMessage.IProductSnapsh
 	productImage: WAMediaUpload
 }
 
+export type WolfNativeFlowSection = {
+	/** Section heading shown above its rows. */
+	title?: string
+	rows: {
+		id: string
+		title: string
+		description?: string
+		header?: string
+	}[]
+}
+
+/**
+ * One native-flow button, as authored by the caller.
+ * Shorthand keys map to a native-flow row: `id` -> quick_reply,
+ * `copy` -> cta_copy, `url` -> cta_url, `call` -> cta_call,
+ * `sections` -> single_select. `text`/`buttonText` is the display text,
+ * `icon` is upper-cased automatically, `useWebview` opens a cta_url in a
+ * webview instead of the browser.
+ */
+export type WolfWolfNativeFlowButtonShorthand = {
+	id?: string
+	copy?: string
+	url?: string
+	call?: string
+	sections?: WolfNativeFlowSection[]
+	text?: string
+	buttonText?: string
+	icon?: string
+	useWebview?: boolean
+}
+
+/** An already-shaped native-flow row, passed through untouched. */
+export type WolfWolfNativeFlowButtonRow = {
+	name: string
+	buttonParamsJson: string
+}
+
+export type WolfNativeFlowButton = WolfWolfNativeFlowButtonShorthand | WolfWolfNativeFlowButtonRow
+
 export type AnyRegularMessageContent = (
 	| ({
 			text: string
@@ -420,7 +483,58 @@ export type AnyRegularMessageContent = (
 	  } & Mentionable &
 			Contextable &
 			Editable)
+	| ({
+			/** Native-flow interactive buttons (cta_url, cta_copy, quick_reply, single_select, cta_call). */
+			nativeFlow?: WolfNativeFlowButton[] | { buttons: WolfNativeFlowButton[] }
+			/** Alias for `nativeFlow` (gifted-btns style). */
+			interactiveButtons?: WolfNativeFlowButton[] | { buttons: WolfNativeFlowButton[] }
+			/** Body text of the interactive message. */
+			text?: string
+			/** Caption used as the body when a media header is attached. */
+			caption?: string
+			/** Footer text. */
+			footer?: string
+			/** Header title (media header only). */
+			title?: string
+			/** Header subtitle (media header only). */
+			subtitle?: string
+			/** Audio footer (voice note attached as the footer). */
+			audioFooter?: WAMediaUpload
+			/** Business JID for a collection (catalog) header. */
+			bizJid?: string
+			/** Storefront surface for a shop header. */
+			shopSurface?: string
+			/** Template / collection id. */
+			id?: string
+			/** Limited-time-offer banner text. */
+			offerText?: string
+			offerUrl?: string
+			offerCode?: string
+			offerExpiration?: number
+			/** Bottom-sheet entry point text. */
+			optionText?: string
+			optionTitle?: string
+			/** Media for the interactive header (image / video / document / location / product). `audio` is NOT valid here — it is rejected with a Boom 400. */
+			image?: WAMediaUpload
+			video?: WAMediaUpload
+			document?: WAMediaUpload
+			location?: WALocationMessage
+			product?: WASendableProduct
+			audio?: WAMediaUpload
+			ptt?: boolean
+			ptv?: boolean
+			gifPlayback?: boolean
+			seconds?: number
+			jpegThumbnail?: string
+			mimetype?: string
+	  } & Mentionable &
+			Contextable &
+			Editable)
 	| AnyMediaMessageContent
+	| {
+			/** wolfsocket: add one option to an existing poll (raw, no secret needed). */
+			pollAddOption: { pollCreationMessageKey: WAMessageKey; option: string }
+	  }
 	| { stickerPack: StickerPackOptions }
 	| { event: EventMessageOptions }
 	| ({
@@ -479,11 +593,18 @@ export type AnyRegularMessageContent = (
 			markdownTable: string
 			tableTitle?: string
 	  } & Contextable)
+	| {
+			/** wolfsocket: set a chat theme (colour scheme and/or wallpaper). */
+			chatTheme: ChatThemeContent
+	  }
+	| { pollUpdateMessage: proto.Message.IPollUpdateMessage }
+	| { pollAddOptionMessage: proto.Message.IPollAddOptionMessage }
 	| SharePhoneNumber
 	| RequestPhoneNumber
 	| RequestLocation
 ) &
 	ViewOnce &
+	ViewOnceV2 &
 	AssociableMessage
 
 export type AnyMessageContent =
@@ -522,6 +643,41 @@ export type AnyMessageContent =
 	| {
 			limitSharing: boolean
 	  }
+
+/**
+ * A chat theme setting, as sent in a CHAT_THEME_SETTING protocol message.
+ * Either a colour scheme, a wallpaper, or `clearTheme` must be given.
+ * `chatThemeId` is a WhatsApp theme name (e.g. 'Royal-Blue'); it is
+ * normalised to the colour-scheme form by adding '@Tonal' when it has no
+ * '@'. Use `colorSchemeId` when you already have the complete value
+ * (e.g. 'Royal-Blue@Tonal', 'Default-Blue@Minimal').
+ */
+export type ChatThemeContent = {
+	/** complete colour-scheme id, e.g. 'Royal-Blue@Tonal' */
+	colorSchemeId?: string
+	/** WhatsApp theme name, e.g. 'Royal-Blue' — normalised to '<name>@Tonal' */
+	chatThemeId?: string
+	/** remove the chat's theme entirely */
+	clearTheme?: boolean
+	/** WhatsApp's default wallpaper; `true` or `{ isDoodleEnabled }` */
+	defaultWallpaper?: boolean | { isDoodleEnabled?: boolean }
+	/** solid-colour wallpaper; hex strings ('#RRGGBB' / '#AARRGGBB') or ARGB numbers */
+	solidColor?: {
+		color?: string | number
+		colorLight?: string | number
+		colorDark?: string | number
+		doodleColorLight?: string | number
+		doodleColorDark?: string | number
+		isDoodleEnabled?: boolean
+	}
+	/** a stock wallpaper by id, with dim level 0-1 */
+	stockImage?: { stockImageId?: string; id?: string; dimLevel?: number; opacity?: number }
+	/** an animated wallpaper by id, with dim level 0-1 */
+	animatedWallpaper?: { animatedWallpaperId?: string; id?: string; dimLevel?: number; opacity?: number }
+	/** wallpaper dim level 0-1, used when a wallpaper omits its own */
+	dimLevel?: number
+	settingTimestampMs?: number
+}
 
 export type GroupMetadataParticipants = Pick<GroupMetadata, 'participants'>
 

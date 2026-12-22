@@ -1,9 +1,18 @@
 import { generateWAMessageContent } from '../../Utils/messages.js'
-import { sendGroupStatus } from '../../Socket/groupStatus.js'
-import type { GroupStatusDeps } from '../../Socket/groupStatus.js'
-import { proto } from '../../../WAProto/index.js'
+import { wrapGroupStatusMessage } from '../../Utils/group-status.js'
+import type { ILogger } from '../../Utils/logger.js'
 
-const upload: GroupStatusDeps['waUploadToServer'] = async () => {
+const logger = {
+	level: 'silent',
+	child: () => logger,
+	trace: () => {},
+	debug: () => {},
+	info: () => {},
+	warn: () => {},
+	error: () => {}
+} as ILogger
+
+const upload = async () => {
 	throw new Error('Text statuses must not upload media')
 }
 
@@ -11,6 +20,7 @@ it('encodes personal status background and font', async () => {
 	const message = await generateWAMessageContent(
 		{ text: 'Personal status' },
 		{
+			logger,
 			upload,
 			backgroundColor: '#112233',
 			font: 2
@@ -20,35 +30,20 @@ it('encodes personal status background and font', async () => {
 	expect(message.extendedTextMessage?.font).toBe(2)
 })
 
-it('preserves background and font inside group status and relays it', async () => {
-	let relayed: proto.IMessage | undefined
-	const result = await sendGroupStatus(
-		'123456789@g.us',
+it('preserves background and font inside the group status wrapper', async () => {
+	// sendGroupStatus aliases sendMessage(..., { groupStatus: true }), which
+	// wraps the generated content with wrapGroupStatusMessage upstream.
+	const content = await generateWAMessageContent(
 		{ text: 'Group status' },
 		{
-			waUploadToServer: upload,
-			userJid: '254700000000@s.whatsapp.net',
-			relayMessage: async (_jid, message) => {
-				relayed = message
-			}
-		},
-		{ backgroundColor: '#445566', font: 3 }
-	)
-	expect(relayed).toBe(result.message)
-	const inner = relayed?.groupStatusMessageV2?.message
-	expect(inner?.extendedTextMessage?.backgroundArgb).toBe(0xff445566)
-	expect(inner?.extendedTextMessage?.font).toBe(3)
-})
-
-it('keeps existing group status calls without options working', async () => {
-	const result = await sendGroupStatus(
-		'123456789@g.us',
-		{ text: 'Default status' },
-		{
-			waUploadToServer: upload,
-			userJid: '254700000000@s.whatsapp.net',
-			relayMessage: async () => undefined
+			logger,
+			upload,
+			backgroundColor: '#445566',
+			font: 3
 		}
 	)
-	expect(result.message?.groupStatusMessageV2?.message?.extendedTextMessage?.text).toBe('Default status')
+	const wrapped = wrapGroupStatusMessage(content)
+	const inner = wrapped.groupStatusMessageV2?.message
+	expect(inner?.extendedTextMessage?.backgroundArgb).toBe(0xff445566)
+	expect(inner?.extendedTextMessage?.font).toBe(3)
 })

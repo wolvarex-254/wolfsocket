@@ -19,7 +19,11 @@ helpers, markdown tables + article card, channel status suite +
 `newsletter.status` event, channel scheduling, channel poll votes,
 newsletter directory, spam reporting, payments, chat wrappers
 (clear/delete/pin/archive, privacy, status distribution), sync-key
-auto-resolver, pin/unpin, personal/close-friends status helpers.
+auto-resolver, pin/unpin, personal/close-friends status helpers,
+native-flow button shorthands (`{ text, nativeFlow }` /
+`interactiveButtons`, `prepareNativeFlowButtons`), view-once V2 /
+V2-extension sending, quiz + timed polls, raw poll vote / add-option
+passthrough, enhanced sticker flags, full-size profile pictures.
 `sendGroupStatus()` and `sendStickerPack()` are now aliases over
 upstream's group-status option and sticker-pack content; older
 username method names alias upstream's username suite.
@@ -34,6 +38,9 @@ Breaking / consumer notes:
   and `publisher` is required by upstream validation.
 - `findUserByUsername` now resolves via upstream `resolveUsername`
   and returns `{ jid: lid, contact: false }`.
+- Native-flow shorthand types renamed `WolfNativeFlowButton` /
+  `WolfNativeFlowButtonShorthand` / `WolfNativeFlowSection`
+  (upstream owns the `NativeFlowButton` name now).
 - Dependencies changed: `libsignal` ^7.0.1, `baileys-core` ^0.6.1,
   `protococktail` ^3.1058448691.0; `music-metadata` and
   `whatsapp-rust-bridge` dropped (upstream audio handling).

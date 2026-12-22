@@ -143,6 +143,7 @@ export type BaileysEventMap = BusinessEventMap & {
 		| { setting: 'timeFormat'; value: proto.SyncActionValue.ITimeFormatAction }
 		| { setting: 'privacySettingRelayAllCalls'; value: proto.SyncActionValue.IPrivacySettingRelayAllCalls }
 		| { setting: 'statusPrivacy'; value: proto.SyncActionValue.IStatusPrivacyAction }
+		| { setting: 'settingsSync'; value: proto.SyncActionValue.ISettingsSyncAction }
 		| {
 				setting: 'notificationActivitySetting'
 				value: proto.SyncActionValue.NotificationActivitySettingAction.NotificationActivitySetting

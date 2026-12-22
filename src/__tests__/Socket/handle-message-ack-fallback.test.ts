@@ -64,7 +64,7 @@ const { makeSession } = await import('../TestUtils/session')
 type BotVector = { name: string; msgId: string; targetSender: string; secret: string; envelope: string }
 const here = dirname(fileURLToPath(import.meta.url))
 const kat: { bot: BotVector[] } = JSON.parse(
-	readFileSync(join(here, '../../../../core/test/fixtures/message-secret-kat.json'), 'utf8')
+	readFileSync(join(here, '../fixtures/message-secret-kat.json'), 'utf8')
 )
 const botVector = kat.bot.find(v => v.name === 'bot-reply-pn')!
 

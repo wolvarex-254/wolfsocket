@@ -3294,6 +3294,14 @@ export const makeMessagesSocket = (
 					})
 				}
 
+				// wolfsocket: interactive messages in 1:1 chats also carry the bot node
+				if (
+					!isJidGroup(jid) &&
+					('nativeFlow' in content || 'interactiveButtons' in content || 'interactive' in content || 'replyButtons' in content)
+				) {
+					additionalNodes.push({ tag: 'bot', attrs: { biz_bot: '1' } })
+				}
+
 				const bizNode = getBizNodeForMessage(fullMsg.message)
 				if (bizNode) {
 					additionalNodes.push(bizNode)
