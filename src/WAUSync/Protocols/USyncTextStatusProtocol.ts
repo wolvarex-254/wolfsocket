@@ -39,17 +39,21 @@ export class USyncTextStatusProtocol implements USyncQueryProtocol {
 		}
 
 		assertNodeErrorFree(node)
-		// the decoder returns raw text as a Buffer; an unset status comes back
-		// empty or with code 401, like the legacy status protocol
+		// live shape (2026-12-22): the text rides in attrs.text with
+		// last_update_time / ephemeral_duration_sec alongside and empty
+		// content — not in the node body like the legacy status protocol.
+		// Keep the body as a fallback in case a server variant sends it there.
 		const raw =
-			node.content instanceof Uint8Array
+			node.attrs.text ??
+			(node.content instanceof Uint8Array
 				? Buffer.from(node.content).toString('utf-8')
 				: typeof node.content === 'string'
 					? node.content
-					: ''
+					: '')
 		const data: TextStatusData = { text: raw || null }
-		if (node.attrs.t) {
-			data.setAt = new Date(+node.attrs.t * 1000)
+		const setAtSec = node.attrs.last_update_time ?? node.attrs.t
+		if (setAtSec) {
+			data.setAt = new Date(+setAtSec * 1000)
 		}
 
 		if (node.attrs.emoji) {
@@ -59,6 +63,12 @@ export class USyncTextStatusProtocol implements USyncQueryProtocol {
 		const expiry = node.attrs.expiry ?? node.attrs.expires_at ?? node.attrs.ephemeral_expiry
 		if (expiry) {
 			data.expiresAt = new Date(+expiry * 1000)
+		} else if (setAtSec && node.attrs.ephemeral_duration_sec) {
+			// duration is relative to last_update_time; -1 means no expiry
+			const durationSec = +node.attrs.ephemeral_duration_sec
+			if (durationSec > 0) {
+				data.expiresAt = new Date((+setAtSec + durationSec) * 1000)
+			}
 		}
 
 		return data

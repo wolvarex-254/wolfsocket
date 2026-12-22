@@ -9,6 +9,35 @@ describe('USyncTextStatusProtocol', () => {
 		expect(protocol.getUserElement()).toBeNull()
 	})
 
+	it('reads the live node shape: text in attrs, empty content', () => {
+		// exact shape returned by the server 2026-12-22
+		expect(
+			protocol.parser({
+				tag: 'text_status',
+				attrs: {
+					text: 'wolfsocket 1.1.5 probe 🐺',
+					ephemeral_duration_sec: '-1',
+					last_update_time: '1797946739'
+				},
+				content: ''
+			})
+		).toEqual({ text: 'wolfsocket 1.1.5 probe 🐺', setAt: new Date(1797946739 * 1000) })
+	})
+
+	it('derives expiry from a positive ephemeral duration', () => {
+		expect(
+			protocol.parser({
+				tag: 'text_status',
+				attrs: { text: 'Listening', ephemeral_duration_sec: '3600', last_update_time: '1797946739' },
+				content: ''
+			})
+		).toEqual({
+			text: 'Listening',
+			setAt: new Date(1797946739 * 1000),
+			expiresAt: new Date((1797946739 + 3600) * 1000)
+		})
+	})
+
 	it('reads a text status sent as raw bytes, with set time', () => {
 		expect(
 			protocol.parser({ tag: 'text_status', attrs: { t: '1766000000' }, content: Buffer.from('Listening') })
