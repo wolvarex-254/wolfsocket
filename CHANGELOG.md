@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### README: view-once and app-state patches documented (2026-12-06)
+
+- **README** — no longer just points at Baileys. New sections document
+  the view-once approach (`extractViewOnceMedia`,
+  `downloadViewOnceMessage`, the Android-identity requirement and the
+  cache-on-arrival pattern) and the app-state patch approach (the sync
+  key, `makeSyncKeyAutoResolver`, `archiveChat`, `chatModify` mute,
+  `pinMessage` / `unpinMessage`, and the generic patch). The
+  "Differences from upstream Baileys" list now includes view-once,
+  app-state patches and chat themes.
+
 ### QR link runner and group archive test (2026-11-28)
 
 - **`Example/qr-link.ts`** — new QR link runner for testing. Prints the
@@ -21,6 +32,165 @@
   archived for verification on the phone. Live-tested 2026-11-28 on group
   "WolfSocket" (`120363414160399028@g.us`): archive call returned ok and
   the event confirmed `archived: true`.
+- **`Example/test-group-unarchive.ts`** — group unarchive test. Connects
+  with the saved session and calls `sock.archiveChat(jid, false, [])`,
+  waiting for the `chats.update` event confirming `archived: false`.
+  Live-tested 2026-11-28 ~15:33 EAT on the same WolfSocket group: call
+  returned ok and the event confirmed `archived: false`. Group left
+  unarchived.
+- **`Example/test-view-once-download.ts`** — view-once media download
+  test. Connects with the saved session, waits up to 10 minutes for a
+  view-once in the group, then downloads it with
+  `downloadViewOnceMessage(msg, 'buffer', {}, { logger, reuploadRequest:
+  sock.updateMediaMessage })` and saves it under `baileys_auth_info/`.
+  Live test 2026-11-28: **blocked at delivery, `downloadViewOnceMessage`
+  itself never got a message to download.** Three view-onces (two from a
+  second account in the group, one from the linked number itself) all
+  arrived as CIPHERTEXT stubs (`messageStubType: 2`, no content) and
+  neither the PDO placeholder resend nor the retry receipt brought the
+  content back within ~5 minutes each. A fourth send 2026-11-28 ~16:00
+  EAT, caught live by the listener in `any` mode (watch all chats), did
+  the same: `fromMe` stub, no resend after 2+ minutes. The library's own
+  comment in `src/Socket/messages-recv.ts` notes a PDO resend to the own
+  phone does not answer for view-once. Retrying a re-delivered same-id
+  message is allowed (an early version of this script wrongly marked the
+  id seen on first sight of the empty stub). The script also accepts
+  `any` as its argument to watch all chats. Still open: needs a view-once
+  that actually arrives with content, e.g. a 1:1 DM instead of a group —
+  ruled out 2026-11-28: the only 1:1 is the self-chat
+  (`161031913480224@lid`), where WhatsApp disables view-once.
+- **`Example/test-view-once-played.ts`** — untested variant of the
+  view-once test: on a content-less stub it sends the receipts an
+  opening client would (`read`, then `played` via `sock.sendReceipt`)
+  and keeps waiting for the content to arrive before downloading.
+  Prepared 2026-11-28, not yet run live (superseded by the Android
+  test below).
+- **`Example/test-view-once-android.ts`** — view-once download test
+  with an Android browser identity (`browser:
+  Browsers.android('Chrome')`, i.e. `["Chrome", "Android", ""]`).
+  Same listener as `test-view-once-download.ts` otherwise. Live-tested
+  2026-11-28 ~16:10 EAT: **PASSED** — the view-once arrived with full
+  content (`imageMessage`, `isViewOnce: true`, URL + directPath +
+  mediaKey) and downloaded as a valid JPEG, 45,476 bytes
+  (`baileys_auth_info/view-once-AC6EAE555A0B7FCFD1B0EA65892508DF.jpg`).
+  The fix came from Casper-Tech-ke/baileys (xspacesocket), whose
+  CHANGELOG says view-once recovery works "once the connection uses an
+  Android browser identity": its extraction helpers are identical to
+  wolfsocket's, only the companion identity differs. The same auth
+  state reconnects fine under either identity (the normal Mac/Chrome
+  runner reconnected right after), and no session files were touched.
+  Note: Baileys warns the Android browser identity is experimental.
+
+## Mute / unmute chats (2026-11-28)
+
+- **Mute** — `chatModify({ mute }, jid)` was already in the
+  library (an app-state patch at index `['mute', jid]`,
+  `regular_high`, apiVersion 2); `mute` is the absolute end
+  timestamp, `null` unmutes. Live-tested: muted the WolfSocket
+  group for 60 minutes and the server echoed `chats.update` with
+  `muteEndTime` set, then unmuted and the echo came back
+  `muteEndTime: null`. `Example/test-mute-group.ts mute [minutes]`
+  / `unmute` runs it from the terminal; the command bot answers
+  `.mute [minutes]` and `.unmute` in the group or DM.
+
+## Ringtones (in progress)
+
+- **Notification tones** — the protocol only carries *global*
+  default tones, in `SyncActionValue.SettingsSyncAction`
+  (`defaultNotificationToneId`, `groupDefaultNotificationToneId`,
+  `notificationToneId`, `statusNotificationToneId`). wolfsocket's
+  proto had none of it, so the message was added to
+  `WAProto/WAProto.proto` (`SyncActionValue.settingsSyncAction =
+  78`) and regenerated, and `processSyncAction` now emits
+  `settings.update { setting: 'settingsSync', value }` when one
+  arrives. There is NO per-chat tone field or sync action in
+  wolfsocket, plogme, or Casper's protos — per-chat tones look
+  phone-local (WhatsApp Web in a browser can't set them either).
+  `Example/test-ringtone-watch.ts` watches for settings syncs: run
+  it, then change the global Messages tone and the WolfSocket group
+  tone on the phone, and see what arrives. If the global change
+  arrives and the per-chat one doesn't, per-chat tones can't be set
+  from any companion.
+  **Outcome 2026-11-28 ~17:02 EAT: two personal-tone changes on the
+  phone produced zero sync traffic to the companion** — no dirty
+  notification, no mutation, live or on reconnect, with trace-level
+  logging on. So the phone does not sync tone changes to companions
+  at all: a companion can neither list the current tones nor set
+  them, and there is no patch shape to copy. The proto + event work
+  above stays in place — if a settings record ever does sync (e.g.
+  after a re-link), wolfsocket will now surface it via
+  `settings.update` — but list/set from the bot is not buildable on
+  this evidence.
+
+## Chat themes
+
+- **Chat themes** — set a chat's colour scheme and/or wallpaper for
+  everyone in a group or a DM, via a `CHAT_THEME_SETTING` protocol
+  message (`proto.Message.ProtocolMessage.Type.CHAT_THEME_SETTING`
+  carrying a `ChatThemeSetting`). wolfsocket's proto had none of these
+  definitions, so they were added to `WAProto/WAProto.proto` (nested
+  `ChatAnimatedWallpaper` / `ChatCustomImageWallpaper` /
+  `ChatDefaultWallpaper` / `ChatSolidColorWallpaper` /
+  `ChatStockImageWallpaper` / `ChatThemeSetting` messages,
+  `ProtocolMessage.chatThemeSetting = 30`, `Type.CHAT_THEME_SETTING =
+  34`) and regenerated with `npm run gen:protobuf`.
+  - `sendMessage(jid, { chatTheme: { chatThemeId: 'Royal-Blue' } })`
+    — a theme name is normalised to the colour-scheme form
+    (`Royal-Blue@Tonal`); `colorSchemeId`, `solidColor` (hex/ARGB),
+    `stockImage`, `animatedWallpaper`, `defaultWallpaper` and
+    `clearTheme` are also supported.
+  - `sock.setGroupWallpaper(jid, image)` / `sock.resetGroupWallpaper(jid)`
+    / `sock.setGroupColorScheme(jid, schemeId)` and the DM equivalents
+    `sock.setDirectChatWallpaper` / `sock.resetDirectChatWallpaper` /
+    `sock.setDirectChatColorScheme`, plus `sock.clearChatTheme(jid)`.
+    Custom wallpapers are encrypted and uploaded with the
+    `chat-wallpaper-image` media type first, then referenced by
+    directPath + mediaKey + hashes. Colour-scheme-only updates need
+    `allowUnverifiedPartialUpdate: true` (whether the existing
+    wallpaper is preserved is unverified). A `scope: 'me'` change is
+    refused — it is a client-local appearance setting with no verified
+    protocol operation. A resolved call only confirms the stanza was
+    written to the socket, not server acceptance.
+  - Live-tested 2026-11-28 ~16:25 EAT on the WolfSocket group and the
+    DM with the second account: group colour scheme
+    `Royal-Blue@Tonal`, group custom wallpaper (uploaded photo), DM
+    colour scheme `Emerald@Tonal` — all three messages written
+    (ids `3EB0300B6C4B486D42B984`, `3EB0CD9B59C90A841D697F`,
+    `3EB028CF6409AD5388DFE9`). **Phone check 16:29 EAT: no changes** —
+    the theme did not apply. The first send was missing the
+    `mediatype: 'chat_theme'` marker on the stanza: plogme's
+    `relayMessage` sets it (and stanza type `media`) for
+    `CHAT_THEME_SETTING`, wolfsocket's did not, so the server dropped
+    the setting silently. Fixed in `Socket/messages-send.ts`
+    (`getMessageType` returns `media` for theme settings and
+    `relayMessage` sets `extraAttrs['mediatype'] = 'chat_theme'`).
+    Re-tested ~16:33 EAT with the fix (ids `3EB01F991609A8CD64A93F`,
+    `3EB0AA9E6CAF455DDBFB32`, `3EB0DB822E8DB182078C18`) — **VERIFIED
+    on the phone 2026-11-28 ~16:39–16:42 EAT**: the group wallpaper
+    shows the uploaded photo, and colour schemes change the bubbles
+    (Red, then Royal-Blue via the command bot). So chat themes work
+    end to end: wallpaper + colour schemes, group + DM.
+  - Test: `Example/test-chat-theme.ts` and
+    `Example/test-chat-theme-color.ts` (colour-scheme-only check);
+    unit tests: `src/__tests__/Utils/chat-theme.test.ts` (11 tests).
+  - `Example/theme-command.ts` — a command bot you run against the
+    saved session: type in the WolfSocket group (or the DM with the
+    second account) `.theme <name>` (royal-blue, red, emerald,
+    green, pink, purple, default, or a full id), `.theme list`,
+    `.theme clear`, `.wallpaper` (with a photo attached or replying
+    to one), `.wallpaper reset`, `.theme help`. Only the owner's
+    accounts can run commands. The bot replies in the chat to
+    confirm. Run with `npx tsx ./Example/theme-command.ts`; the
+    `--selftest` flag sends `.theme list` once after connecting.
+- **`Example/test-media-download.ts`** — normal media download test.
+  Same listener pattern, downloads any image/video/audio/document in the
+  group with `downloadMediaMessage(msg, 'buffer', {})`. Live-tested
+  2026-11-28 ~15:52 EAT: **PASSED** — a normal photo from the linked
+  number arrived fully readable (`imageMessage`, URL + directPath +
+  mediaKey) and downloaded as a valid JPEG, 112,896 bytes
+  (`baileys_auth_info/media-AC73ABA7F2EDC393FC629F52E34BF08E.jpg`).
+  This proves group decryption and the media download path work, so the
+  view-once failure above is delivery-specific, not a download bug.
 - **`qrcode` (+ `@types/qrcode`)** added as devDependencies so the QR
   runner can write the PNG. `yarn.lock` was not regenerated here (no Yarn 4
   on the test machine; install ran with npm) — run `yarn install` to

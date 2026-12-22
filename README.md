@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a [Baileys](https://github.com/WhiskeySockets/Baileys) fork maintained by **WOLF TECH**. It preserves the upstream API while adding native group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.0**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys). It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 
@@ -45,6 +45,254 @@ needed, sends one test message, then calls
 ```bash
 npx tsx ./Example/test-group-archive.ts <invite-code | invite-link | group-jid>
 ```
+
+Unarchive the same group with `Example/test-group-unarchive.ts`
+(defaults to the WolfSocket test group, or pass a JID):
+
+```bash
+npx tsx ./Example/test-group-unarchive.ts [group-jid]
+```
+
+Download a view-once sent to the group with
+`Example/test-view-once-download.ts` (waits up to 10 minutes; send the
+view-once after it is running and don't open it on the phone first):
+
+```bash
+npx tsx ./Example/test-view-once-download.ts [group-jid]
+```
+
+Pass `any` instead of a JID to watch all chats. A played-receipt
+variant, `Example/test-view-once-played.ts`, sends `read` + `played`
+receipts on the stub and keeps waiting for the content — same usage.
+
+If view-onces only arrive as empty stubs, connect with an Android
+browser identity instead — `Example/test-view-once-android.ts` is the
+same test with `browser: Browsers.android('Chrome')`. That is what
+made the live test pass: a Mac/Chrome companion only gets stubs, an
+Android one gets the full view-once.
+
+### Chat themes
+
+Change a chat's colour scheme and wallpaper for everyone in a group
+or a DM:
+
+```ts
+// colour scheme, by theme name (normalised to Royal-Blue@Tonal)
+await sock.sendMessage(jid, { chatTheme: { chatThemeId: 'Royal-Blue' } })
+// or the complete colour-scheme id
+await sock.setGroupColorScheme(jid, 'Royal-Blue@Tonal', {
+  scope: 'everyone',
+  allowUnverifiedPartialUpdate: true
+})
+// custom wallpaper from a file, URL or Buffer
+await sock.setGroupWallpaper(jid, './wallpaper.jpg')
+// back to WhatsApp's default wallpaper
+await sock.resetGroupWallpaper(jid)
+// remove the theme entirely
+await sock.clearChatTheme(jid)
+```
+
+The DM equivalents are `setDirectChatWallpaper`,
+`resetDirectChatWallpaper` and `setDirectChatColorScheme`. A
+`scope: 'me'` change is refused — it is a client-local setting with
+no verified protocol operation. A resolved call only confirms the
+stanza was written to the socket; check the phone for the result.
+Test it live with `Example/test-chat-theme.ts`.
+
+To try it by typing in the group, run the command bot:
+
+```bash
+npx tsx ./Example/theme-command.ts
+```
+
+Then in the WolfSocket group (or the DM with the second account):
+
+```
+.theme red            set the colour scheme
+.theme list           show the colour schemes
+.theme clear          remove the theme
+.wallpaper            set the wallpaper from the attached photo,
+                      or reply to a photo with .wallpaper
+.wallpaper reset      back to the default wallpaper
+.mute [minutes]       mute this chat (default 60)
+.unmute              unmute this chat
+.theme help           show the commands in the chat
+```
+
+Colour names: royal-blue, red, emerald, green, pink, purple,
+default — or a full id like `Royal-Blue@Tonal`. Only the owner's
+accounts can run commands, and the bot replies in the chat to
+confirm.
+
+### Mute / unmute chats
+
+Mute a group or DM with `chatModify` — a server-side app-state
+patch, so the phone shows the muted bell and stops notifying until
+the mute ends:
+
+```ts
+// mute for one hour (mute is an absolute end timestamp)
+await sock.chatModify({ mute: Date.now() + 60 * 60_000 }, jid)
+// unmute
+await sock.chatModify({ mute: null }, jid)
+```
+
+The socket echoes the change back as `chats.update` with
+`muteEndTime` set (or `null` after unmuting). Live-tested
+2026-11-28: muted the WolfSocket group for 60 minutes, confirmed
+the echo, then unmuted and confirmed `muteEndTime: null`.
+Try it from the chat with the command bot (`.mute [minutes]`,
+`.unmute`), or with `Example/test-mute-group.ts mute [minutes]`
+/ `unmute`.
+
+Download any normal media sent to the group with
+`Example/test-media-download.ts`:
+
+```bash
+npx tsx ./Example/test-media-download.ts [group-jid]
+```
+
+## View-once media
+
+A view-once arrives as an envelope around the real media. Unwrap it
+with `extractViewOnceMedia`, then download it with
+`downloadViewOnceMessage`:
+
+```ts
+import { extractViewOnceMedia, downloadViewOnceMessage } from 'wolfsocket'
+
+const extracted = extractViewOnceMedia(msg.message)
+if (!extracted?.isViewOnce) return
+
+const buffer = await downloadViewOnceMessage(msg, 'buffer', {}, {
+	logger: { level: 'silent' },
+	reuploadRequest: sock.updateMediaMessage
+})
+// buffer is the image / video / audio bytes
+```
+
+`downloadViewOnceMessage` re-requests the file from the sender when
+the message arrived without a download URL — that is what
+`reuploadRequest` is for.
+
+### Android identity
+
+A desktop browser identity only receives view-once as content-less
+stubs: no media key, no URL, nothing to download. Connect with an
+Android identity and the full view-once arrives:
+
+```ts
+import makeWASocket, { Browsers } from 'wolfsocket'
+const sock = makeWASocket({ auth: state, browser: Browsers.android('Chrome') })
+```
+
+Live-tested 2026-11-28: a Mac/Chrome companion only got stubs, an
+Android one got the full view-once. The test scripts are
+`Example/test-view-once-download.ts` and
+`Example/test-view-once-android.ts`.
+
+### Cache on arrival
+
+The message store is wiped on restart, and the quoted copy inside a
+reply is stripped of media keys, so neither is reliable when you want
+the media later — for example, replying to a view-once to retrieve
+it. The reliable pattern is to save the media the moment it arrives:
+download it in the `messages.upsert` handler and store it keyed by
+the message's stanza ID, then read it back by that ID when asked.
+
+## App-state patches (mute, archive, pin)
+
+Mute, archive, chat pin, clear and delete are not message sends —
+they are encrypted app-state patches. The phone and the companion
+both keep a copy of the app state, and every patch is encrypted with
+the 32-byte app-state sync key. Without the right key the server
+rejects the patch and can log the session out, so getting the key
+right is the whole job.
+
+### The sync key
+
+The key's ID lives in `creds.myAppStateKeyId`; the key itself lives
+in the auth store under the type `'app-state-sync-key'`:
+
+```ts
+const getAppStateSyncKey = async (keyId: string) => {
+	const { [keyId]: key } = await authState.keys.get('app-state-sync-key', [keyId])
+	return key
+}
+```
+
+The key arrives from the phone in an `APP_STATE_SYNC_KEY_SHARE`
+protocol message. The library stores it in the key store and emits
+`creds.update` with the new `myAppStateKeyId`, so the session file
+picks it up. If a key arrives while some collections are blocked on
+a missing key, those collections are re-synced — the same
+blocked-then-retry behaviour WhatsApp Web has.
+
+If the stored key for the current ID is missing on connect (for
+example, a session created before the key was shared), ask the phone
+for it once with `makeSyncKeyAutoResolver`:
+
+```ts
+import { makeSyncKeyAutoResolver } from 'wolfsocket'
+
+const resolveSyncKey = makeSyncKeyAutoResolver({
+	authState: state,
+	requestKey: sock.requestAppStateSyncKey
+})
+await resolveSyncKey() // 'present' | 'requested' | 'no-id' | 'already-asked' | 'failed'
+```
+
+A failed ask is not remembered, so the next connect tries again.
+
+### Archive / unarchive
+
+```ts
+// lastMessages: the chat's recent messages, latest first —
+// required for the archive patch (same as clear/delete)
+await sock.archiveChat(jid, true, lastMessages)
+await sock.archiveChat(jid, false, lastMessages)
+```
+
+### Mute / unmute
+
+Mute is an absolute end timestamp in a patch:
+
+```ts
+await sock.chatModify({ mute: Date.now() + 60 * 60_000 }, jid) // mute 1 hour
+await sock.chatModify({ mute: null }, jid)                      // unmute
+```
+
+The socket echoes the change back as `chats.update` with
+`muteEndTime` set (or `null` after unmuting).
+
+### Pin / unpin a message
+
+```ts
+// duration in seconds: 86400 (24h), 604800 (7d) or 2592000 (30d)
+await sock.pinMessage(jid, msg.key, 86400)
+await sock.unpinMessage(jid, msg.key)
+```
+
+The message must exist in the chat first — pinning a message that
+is not there gets the account flagged, so the call refuses it
+instead of sending.
+
+### The generic patch
+
+Everything above goes through `chatModify`, which turns a
+modification into an app patch and encrypts it with the sync key:
+
+```ts
+const chatModify = (mod: ChatModification, jid: string) => {
+	const patch = chatModificationToAppPatch(mod, jid)
+	return appPatch(patch)
+}
+```
+
+Test the archive flow end to end with
+`Example/test-group-archive.ts` / `test-group-unarchive.ts`, mute
+with `Example/test-mute-group.ts`, and view-once with
+`Example/test-view-once-download.ts`.
 
 ## Native Markdown tables
 
@@ -156,6 +404,9 @@ These fields do not convert a WebP file into WhatsApp's signed premium `applicat
 
 ## Differences from upstream Baileys
 
+- View-once downloads: `extractViewOnceMedia()` and `downloadViewOnceMessage()` (with `reuploadRequest` for sender re-request), plus the documented Android-identity requirement — desktop identities only receive stubs.
+- App-state patches that work with the phone's sync key: `archiveChat()`, `chatModify()` (mute, clear, delete, pin), `pinMessage()` / `unpinMessage()` with the 24h / 7d / 30d durations, and `makeSyncKeyAutoResolver()` which asks the phone for a missing sync key once on connect. Blocked collections re-sync when the key arrives.
+- Chat themes and wallpapers: `setGroupColorScheme()`, `setGroupWallpaper()`, `resetGroupWallpaper()`, `clearChatTheme()` and the DM equivalents.
 - Adds `sock.sendGroupStatus()` for text and media group-status updates.
 - Adds Markdown-to-native-table parsing through the `markdownTable` message property.
 - Adds `sock.sendArticleCard()` for external-ad reply article cards.
