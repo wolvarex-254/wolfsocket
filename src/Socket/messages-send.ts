@@ -358,6 +358,15 @@ const getEncMediaType = (message: proto.IMessage | null | undefined, depth = 0):
 	if (message.messageHistoryBundle) return 'group_history'
 	if (message.musicMessage) return 'music'
 	if (message.albumMessage) return 'collection'
+	// A chat theme setting is not media, but the server only applies it when
+	// the <enc> carries mediatype 'chat_theme' — without it the setting is
+	// dropped silently (wolfsocket fix 8d50e680, dropped in the 7.3.0 rebase).
+	if (
+		message.protocolMessage?.chatThemeSetting ||
+		message.protocolMessage?.type === proto.Message.ProtocolMessage.Type.CHAT_THEME_SETTING
+	) {
+		return 'chat_theme'
+	}
 
 	const container = message.questionMessage || message.questionReplyMessage || message.newsletterAdminProfileMessage
 	return container ? getEncMediaType(container.message, depth + 1) : undefined
@@ -2323,6 +2332,13 @@ export const makeMessagesSocket = (
 	const getMessageType = (message: proto.IMessage) => {
 		const normalizedMessage = normalizeMessageContent(message)
 		if (!normalizedMessage) return 'text'
+
+		// Chat theme settings travel as media-type stanzas with the
+		// 'chat_theme' mediatype marker — without it the server drops
+		// the setting silently (see getEncMediaType above).
+		if (normalizedMessage.protocolMessage?.type === proto.Message.ProtocolMessage.Type.CHAT_THEME_SETTING) {
+			return 'media'
+		}
 
 		if (normalizedMessage.reactionMessage || normalizedMessage.encReactionMessage) {
 			return 'reaction'

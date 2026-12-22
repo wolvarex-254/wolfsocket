@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.3 (2026-12-22) — chat theme envelope fix
+
+- **Chat themes/wallpapers silently dropped after the 1.1.2 rebase —
+  fixed.** The 7.3.0 rebase dropped the pre-rebase fix (`8d50e680`)
+  that marks `CHAT_THEME_SETTING` stanzas with
+  `<enc mediatype="chat_theme">` and stanza type `media`; without the
+  marker the server drops theme settings silently, so
+  `setGroupColorScheme` / `setGroupWallpaper` appeared to succeed but
+  changed nothing on phones. Restored in `getEncMediaType` /
+  `getMessageType` (`Socket/messages-send.ts`), with a regression test
+  asserting the stanza envelope
+  (`src/__tests__/Socket/enc-mediatype.test.ts`).
+
 ## 1.1.2 (2026-12-22) — rebase onto upstream Baileys v7.3.0
 
 wolfsocket's custom features replayed onto upstream **Baileys v7.3.0**
