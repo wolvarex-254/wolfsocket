@@ -1,3 +1,4 @@
+import './legacy-crypto'
 import { SenderChainKey } from './sender-chain-key'
 import { SenderMessageKey } from './sender-message-key'
 

@@ -1,3 +1,4 @@
+import './legacy-crypto'
 interface Sender {
 	id: string
 	deviceId: number

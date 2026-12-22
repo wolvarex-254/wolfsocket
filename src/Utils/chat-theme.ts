@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom'
 import { unlink } from 'node:fs/promises'
-import { proto } from '../../WAProto/index.js'
+import { proto } from 'protococktail'
 import type { MediaType } from '../Defaults'
 import type { WAMediaUpload } from '../Types'
 import { generateMessageIDV2 } from './generics'

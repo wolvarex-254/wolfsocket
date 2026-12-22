@@ -1,5 +1,5 @@
 import { Boom } from '@hapi/boom'
-import { proto } from '../../WAProto/index.js'
+import { proto } from 'protococktail'
 import type { ChannelStatus } from '../Types/ChannelStatus.js'
 import type { AnyMessageContent } from '../Types/index.js'
 import type { MediaGenerationOptions, WAMediaUploadFunction } from '../Types/Message.js'

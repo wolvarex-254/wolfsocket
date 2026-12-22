@@ -1,8 +1,8 @@
+import { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from 'baileys-core'
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'crypto'
-import * as curve from 'libsignal/src/curve'
 import { KEY_BUNDLE_TYPE } from '../Defaults'
 import type { KeyPair } from '../Types'
-export { md5, hkdf } from 'whatsapp-rust-bridge'
+export { md5, hkdf } from 'baileys-core'
 
 // insure browser & node compatibility
 const { subtle } = globalThis.crypto
@@ -13,7 +13,7 @@ export const generateSignalPubKey = (pubKey: Uint8Array | Buffer) =>
 
 export const Curve = {
 	generateKeyPair: (): KeyPair => {
-		const { pubKey, privKey } = curve.generateKeyPair()
+		const { pubKey, privKey } = generateKeyPair()
 		return {
 			private: Buffer.from(privKey),
 			// remove version byte
@@ -21,15 +21,15 @@ export const Curve = {
 		}
 	},
 	sharedKey: (privateKey: Uint8Array, publicKey: Uint8Array) => {
-		const shared = curve.calculateAgreement(generateSignalPubKey(publicKey), privateKey)
+		const shared = calculateAgreement(generateSignalPubKey(publicKey), privateKey)
 		return Buffer.from(shared)
 	},
-	sign: (privateKey: Uint8Array, buf: Uint8Array) => curve.calculateSignature(privateKey, buf),
+	sign: (privateKey: Uint8Array, buf: Uint8Array) => Buffer.from(calculateSignature(privateKey, buf)),
 	verify: (pubKey: Uint8Array, message: Uint8Array, signature: Uint8Array) => {
 		try {
 			// verifySignature returns false for a well-formed but wrong signature
 			// and only throws on malformed input, so the result has to be returned.
-			return curve.verifySignature(generateSignalPubKey(pubKey), message, signature)
+			return verifySignature(generateSignalPubKey(pubKey), message, signature)
 		} catch (error) {
 			return false
 		}
@@ -62,10 +62,14 @@ export function aesEncryptGCM(plaintext: Uint8Array, key: Uint8Array, iv: Uint8A
  * where the auth tag is suffixed to the ciphertext
  * */
 export function aesDecryptGCM(ciphertext: Uint8Array, key: Uint8Array, iv: Uint8Array, additionalData: Uint8Array) {
-	const decipher = createDecipheriv('aes-256-gcm', key, iv)
+	if (ciphertext.length < GCM_TAG_LENGTH) {
+		throw new Error(`Invalid AES-GCM ciphertext: expected at least ${GCM_TAG_LENGTH} bytes, got ${ciphertext.length}`)
+	}
+
+	const decipher = createDecipheriv('aes-256-gcm', key, iv, { authTagLength: GCM_TAG_LENGTH })
 	// decrypt additional adata
-	const enc = ciphertext.slice(0, ciphertext.length - GCM_TAG_LENGTH)
-	const tag = ciphertext.slice(ciphertext.length - GCM_TAG_LENGTH)
+	const enc = ciphertext.subarray(0, ciphertext.length - GCM_TAG_LENGTH)
+	const tag = ciphertext.subarray(ciphertext.length - GCM_TAG_LENGTH)
 	// set additional data
 	decipher.setAAD(additionalData)
 	decipher.setAuthTag(tag)

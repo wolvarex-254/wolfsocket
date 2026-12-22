@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom'
 import $protobuf from 'protobufjs/minimal.js'
-import { proto } from '../../WAProto/index.js'
+import { proto } from 'protococktail'
 import type { AnyMessageContent } from '../Types/index.js'
 import type { MediaGenerationOptions } from '../Types/Message.js'
 import { encodeNewsletterMessage, generateMessageIDV2 } from '../Utils/generics.js'

@@ -1,6 +1,6 @@
-import { calculateSignature, verifySignature } from 'libsignal/src/curve'
-import { proto } from '../../../WAProto/index.js'
+import { proto } from 'protococktail'
 import { CiphertextMessage } from './ciphertext-message'
+import { calculateSignature, verifySignature } from './legacy-crypto'
 
 interface SenderKeyMessageStructure {
 	id: number

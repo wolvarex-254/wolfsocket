@@ -1,3 +1,4 @@
+import './legacy-crypto'
 export { GroupSessionBuilder } from './group-session-builder'
 export { SenderKeyDistributionMessage } from './sender-key-distribution-message'
 export { SenderKeyRecord } from './sender-key-record'

@@ -1,6 +1,7 @@
 import type { Boom } from '@hapi/boom'
-import { proto } from '../../WAProto/index.js'
+import { proto } from 'protococktail'
 import type { AuthenticationCreds, LIDMapping } from './Auth'
+import type { BusinessAgentUpdate, ChatAssignmentUpdate } from './BusinessAgent'
 import type { WACallEvent } from './Call'
 import type { ChannelStatus } from './ChannelStatus'
 import type { Chat, ChatUpdate, PresenceData } from './Chat'
@@ -17,8 +18,13 @@ import type { LabelAssociation } from './LabelAssociation'
 import type { MessageUpsertType, MessageUserReceiptUpdate, WAMessage, WAMessageKey, WAMessageUpdate } from './Message'
 import type { ConnectionState, NewChatMessageCapInfo } from './State'
 
+export type BusinessEventMap = {
+	'agent.update': BusinessAgentUpdate
+	'chat-assignment.update': ChatAssignmentUpdate
+}
+
 // TODO: refactor this mess
-export type BaileysEventMap = {
+export type BaileysEventMap = BusinessEventMap & {
 	/** connection state has been updated -- WS closed, opened, connecting etc. */
 	'connection.update': Partial<ConnectionState>
 	/** credentials updated -- some metadata, keys or something */
@@ -73,7 +79,6 @@ export type BaileysEventMap = {
 	/** message was reacted to. If reaction was removed -- then "reaction.text" will be falsey */
 	'messages.reaction': { key: WAMessageKey; reaction: proto.IReaction }[]
 
-	/** Per-message receipts, including direct chats and own-device reads; times are seconds, not message timestamps. */
 	'message-receipt.update': MessageUserReceiptUpdate[]
 
 	'groups.upsert': GroupMetadata[]
@@ -102,6 +107,7 @@ export type BaileysEventMap = {
 		groupId: string
 		participant: string
 		participantAlt?: string
+		/** the new tag; an empty string when the member removed their tag */
 		label: string
 		messageTimestamp?: number
 	}
@@ -123,7 +129,7 @@ export type BaileysEventMap = {
 	'newsletter.view': { id: string; server_id: string; count: number }
 	'newsletter-participants.update': { id: string; author: string; user: string; new_role: string; action: string }
 	'newsletter-settings.update': { id: string; update: any }
-	/** a channel status posted by a channel admin — arrives as a top-level <status> stanza, not a message */
+	/** wolfsocket: a channel status posted by a channel admin — top-level <status> stanza */
 	'newsletter.status': ChannelStatus
 
 	'message-capping.update': NewChatMessageCapInfo
@@ -145,7 +151,6 @@ export type BaileysEventMap = {
 				setting: 'channelsPersonalisedRecommendation'
 				value: proto.SyncActionValue.IPrivacySettingChannelsPersonalisedRecommendationAction
 		  }
-		| { setting: 'settingsSync'; value: proto.SyncActionValue.ISettingsSyncAction }
 }
 
 export type BufferedEventData = {
@@ -176,9 +181,18 @@ export type BufferedEventData = {
 
 export type BaileysEvent = keyof BaileysEventMap
 
-export interface BaileysEventEmitter {
-	on<T extends keyof BaileysEventMap>(event: T, listener: (arg: BaileysEventMap[T]) => void): void
-	off<T extends keyof BaileysEventMap>(event: T, listener: (arg: BaileysEventMap[T]) => void): void
-	removeAllListeners<T extends keyof BaileysEventMap>(event: T): void
-	emit<T extends keyof BaileysEventMap>(event: T, arg: BaileysEventMap[T]): boolean
+export interface BaileysEventEmitter<EventMap = BaileysEventMap> {
+	on<T extends keyof EventMap>(event: T, listener: (arg: EventMap[T]) => void): void
+	off<T extends keyof EventMap>(event: T, listener: (arg: EventMap[T]) => void): void
+	removeAllListeners<T extends keyof EventMap>(event: T): void
+	emit<T extends keyof EventMap>(event: T, arg: EventMap[T]): boolean
 }
+
+/**
+ * Events that helpers taking an emitter can rely on. Code written for an earlier release
+ * may pass an emitter typed without the business events.
+ */
+export type CoreEventMap = Omit<BaileysEventMap, keyof BusinessEventMap>
+
+/** The part of an emitter that helpers which only send events need */
+export type CoreEventSink = Pick<BaileysEventEmitter<CoreEventMap>, 'emit'>

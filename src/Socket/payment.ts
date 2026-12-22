@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom'
 import crypto from 'crypto'
-import { proto } from '../../WAProto/index.js'
+import { proto } from 'protococktail'
 import type {
 	PaymentBackground,
 	PaymentInviteOptions,

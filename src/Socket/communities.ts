@@ -1,5 +1,4 @@
-import { Boom } from '@hapi/boom'
-import { proto } from '../../WAProto/index.js'
+import { proto } from 'protococktail'
 import {
 	type GroupMetadata,
 	type GroupParticipant,
@@ -19,11 +18,13 @@ import {
 	jidNormalizedUser
 } from '../WABinary'
 import { makeBusinessSocket } from './business'
+import { extractGroupMetadata } from './groups'
 
 export const makeCommunitiesSocket = (config: SocketConfig) => {
 	const sock = makeBusinessSocket(config)
 	const { authState, ev, query, upsertMessage, requestAppStateSyncKey } = sock
 
+	// wolfsocket: auto-request the app-state sync key from the phone on connect
 	const autoResolveSyncKey = makeSyncKeyAutoResolver({ authState, requestKey: requestAppStateSyncKey })
 
 	ev.on('connection.update', ({ connection }) => {
@@ -83,6 +84,17 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 					attrs: {},
 					content: [communityNode]
 				})
+				data[meta.id] = meta
+			}
+		} else {
+			// the server lists communities as <group> nodes carrying <parent/> inside <groups>
+			const groupsChild = getBinaryNodeChild(result, 'groups')
+			for (const groupNode of getBinaryNodeChildren(groupsChild, 'group')) {
+				if (!getBinaryNodeChild(groupNode, 'parent')) {
+					continue
+				}
+
+				const meta = extractCommunityMetadata({ tag: 'result', attrs: {}, content: [groupNode] })
 				data[meta.id] = meta
 			}
 		}
@@ -447,13 +459,11 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 }
 
 export const extractCommunityMetadata = (result: BinaryNode) => {
-	const community = getBinaryNodeChild(result, 'community') || getBinaryNodeChild(result, 'group')
+	const community = getBinaryNodeChild(result, 'community')
 	if (!community) {
-		throw new Boom('Invalid community metadata response: missing <community> or <group> node', { data: result })
-	}
-
-	if (!community.attrs.id) {
-		throw new Boom('Invalid community metadata response: missing community id', { data: community })
+		// w:g2 answers community queries with a <group> node (with <parent/> for the community itself),
+		// the same shape as group metadata; that parser also surfaces <error> responses
+		return extractGroupMetadata(result)
 	}
 
 	const descChild = getBinaryNodeChild(community, 'description')
@@ -464,7 +474,9 @@ export const extractCommunityMetadata = (result: BinaryNode) => {
 		descId = descChild.attrs.id
 	}
 
-	const communityId = community.attrs.id.includes('@') ? community.attrs.id : jidEncode(community.attrs.id, 'g.us')
+	const communityId = community.attrs.id?.includes('@')
+		? community.attrs.id
+		: jidEncode(community.attrs.id || '', 'g.us')
 	const eph = getBinaryNodeChild(community, 'ephemeral')?.attrs.expiration
 	const memberAddMode = getBinaryNodeChildString(community, 'member_add_mode') === 'all_member_add'
 	const metadata: GroupMetadata = {

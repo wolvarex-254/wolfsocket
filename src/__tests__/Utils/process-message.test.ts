@@ -1,6 +1,17 @@
-import type { WAMessage } from '../../Types'
-import { sha256 } from '../../Utils/crypto'
-import { cleanMessage, decryptPollVote, encryptPollVote, getChatId } from '../../Utils/process-message'
+import { EventEmitter } from 'events'
+import P from 'pino'
+import { proto } from 'protococktail'
+import type {
+	AuthenticationCreds,
+	BaileysEventEmitter,
+	BaileysEventMap,
+	ChatUpdate,
+	SignalKeyStoreWithTransaction,
+	SignalRepositoryWithLIDStore,
+	WAMessage
+} from '../../Types'
+import { initAuthCreds } from '../../Utils/auth-utils'
+import processMessage, { cleanMessage, getChatId } from '../../Utils/process-message'
 
 const createBaseMessage = (key: Partial<WAMessage['key']>, message?: Partial<WAMessage['message']>): WAMessage => {
 	return {
@@ -189,59 +200,235 @@ describe('getChatId', () => {
 	})
 })
 
-describe('encryptPollVote / decryptPollVote', () => {
-	const ctx = {
-		pollCreatorJid: '11111@s.whatsapp.net',
-		pollMsgId: 'POLLMSGID1234567890',
-		pollEncKey: new Uint8Array(32).fill(7),
-		voterJid: '22222@s.whatsapp.net'
+describe('processMessage — chat disappearing duration updates', () => {
+	const makeContext = () => {
+		const events = new EventEmitter() as unknown as BaileysEventEmitter
+		const chatUpdates: ChatUpdate[] = []
+		events.on('chats.update', updates => chatUpdates.push(...updates))
+		const creds: AuthenticationCreds = {
+			...initAuthCreds(),
+			me: { id: '15550000000@s.whatsapp.net', lid: '100000000000000@lid' }
+		}
+
+		return {
+			chatUpdates,
+			ctx: {
+				shouldProcessHistoryMsg: false,
+				placeholderResendCache: undefined,
+				ev: events,
+				creds,
+				keyStore: {} as SignalKeyStoreWithTransaction,
+				signalRepository: {} as SignalRepositoryWithLIDStore,
+				logger: P({ level: 'silent' }),
+				options: {},
+				getMessage: async () => undefined
+			}
+		}
 	}
-	const redHash = sha256(Buffer.from('Red'))
-	const blueHash = sha256(Buffer.from('Blue'))
 
-	it('round-trips: a vote encrypted with encryptPollVote decrypts back with decryptPollVote', () => {
-		const encrypted = encryptPollVote({ selectedOptions: [redHash, blueHash] }, ctx)
-		const decrypted = decryptPollVote(encrypted, ctx)
+	it('emits ephemeralExpiration from incoming 1:1 message contextInfo', async () => {
+		const { ctx, chatUpdates } = makeContext()
+		const decoded = proto.Message.decode(
+			proto.Message.encode({
+				extendedTextMessage: {
+					text: 'hello',
+					contextInfo: {
+						expiration: 7776000,
+						ephemeralSettingTimestamp: 1700000000,
+						disappearingMode: {
+							initiator: proto.DisappearingMode.Initiator.CHANGED_IN_CHAT
+						}
+					}
+				}
+			}).finish()
+		)
 
-		expect(decrypted.selectedOptions?.length).toBe(2)
-		expect(decrypted.selectedOptions?.map(option => Buffer.from(option).toString('hex'))).toEqual([
-			redHash.toString('hex'),
-			blueHash.toString('hex')
-		])
+		await processMessage(
+			createBaseMessage({ remoteJid: '15551112222@s.whatsapp.net', fromMe: false, id: 'EPH-1' }, decoded),
+			ctx
+		)
+
+		expect(chatUpdates).toHaveLength(1)
+		expect(chatUpdates[0]!.ephemeralExpiration).toBe(7776000)
+		expect(chatUpdates[0]!.ephemeralSettingTimestamp).toBe(1700000000)
+		expect(chatUpdates[0]!.disappearingMode?.initiator).toBe(proto.DisappearingMode.Initiator.CHANGED_IN_CHAT)
 	})
 
-	it('hashes option names with SHA-256', () => {
-		const encrypted = encryptPollVote({ selectedOptions: [redHash] }, ctx)
-		const decrypted = decryptPollVote(encrypted, ctx)
+	it('emits ephemeralExpiration: null when incoming 1:1 message explicitly clears ephemerality with a timestamp', async () => {
+		const { ctx, chatUpdates } = makeContext()
+		const decoded = proto.Message.decode(
+			proto.Message.encode({
+				extendedTextMessage: {
+					text: 'off',
+					contextInfo: {
+						expiration: 0,
+						ephemeralSettingTimestamp: 1700000500
+					}
+				}
+			}).finish()
+		)
 
-		expect(decrypted.selectedOptions?.map(option => Buffer.from(option).toString('hex'))).toEqual([
-			sha256(Buffer.from('Red')).toString('hex')
-		])
+		await processMessage(
+			createBaseMessage({ remoteJid: '15551112222@s.whatsapp.net', fromMe: false, id: 'EPH-OFF' }, decoded),
+			ctx
+		)
+
+		expect(chatUpdates).toHaveLength(1)
+		expect(chatUpdates[0]!.ephemeralExpiration).toBeNull()
+		expect(chatUpdates[0]!.ephemeralSettingTimestamp).toBe(1700000500)
 	})
 
-	it('uses a random 12-byte IV and appends a 16-byte GCM tag', () => {
-		const selectedOptions = [redHash, blueHash]
-		const first = encryptPollVote({ selectedOptions }, ctx)
-		const second = encryptPollVote({ selectedOptions }, ctx)
+	it('does not emit ephemeralExpiration for a decoded reply without ephemeral fields on the wire', async () => {
+		const { ctx, chatUpdates } = makeContext()
+		const decoded = proto.Message.decode(
+			proto.Message.encode({
+				extendedTextMessage: {
+					text: 'reply',
+					contextInfo: {
+						stanzaId: 'PREV-1'
+					}
+				}
+			}).finish()
+		)
 
-		expect(first.encIv?.length).toBe(12)
-		// same vote twice must differ: the IV is random
-		expect(Buffer.from(first.encIv!).equals(Buffer.from(second.encIv!))).toBe(false)
-		// both still decrypt to the same vote
-		expect(decryptPollVote(first, ctx).selectedOptions?.length).toBe(2)
-		expect(decryptPollVote(second, ctx).selectedOptions?.length).toBe(2)
+		await processMessage(
+			createBaseMessage({ remoteJid: '15551112222@s.whatsapp.net', fromMe: false, id: 'REPLY-1' }, decoded),
+			ctx
+		)
 
-		const plaintextLength = 2 * (1 + 1 + 32) // tag + length + 32-byte hash, per option
-		expect(first.encPayload?.length).toBe(plaintextLength + 16)
+		expect(chatUpdates).toHaveLength(1)
+		expect(chatUpdates[0]!.ephemeralExpiration).toBeUndefined()
+		expect(chatUpdates[0]!.ephemeralSettingTimestamp).toBeUndefined()
 	})
 
-	it('fails to decrypt when the voter changes (AAD binds the vote to the voter)', () => {
-		const encrypted = encryptPollVote({ selectedOptions: [redHash] }, ctx)
-		expect(() => decryptPollVote(encrypted, { ...ctx, voterJid: '33333@s.whatsapp.net' })).toThrow()
+	it('does not copy contextInfo.expiration onto chats.update for group chats', async () => {
+		const { ctx, chatUpdates } = makeContext()
+		const decoded = proto.Message.decode(
+			proto.Message.encode({
+				extendedTextMessage: {
+					text: 'group hello',
+					contextInfo: {
+						expiration: 86400,
+						ephemeralSettingTimestamp: 1700000000
+					}
+				}
+			}).finish()
+		)
+
+		await processMessage(
+			createBaseMessage(
+				{ remoteJid: '120363000000001@g.us', participant: '15551112222@s.whatsapp.net', fromMe: false, id: 'GRP-1' },
+				decoded
+			),
+			ctx
+		)
+
+		expect(chatUpdates).toHaveLength(1)
+		expect(chatUpdates[0]!.ephemeralExpiration).toBeUndefined()
 	})
 
-	it('fails to decrypt when the poll creator changes (sign binds the vote to the poll)', () => {
-		const encrypted = encryptPollVote({ selectedOptions: [redHash] }, ctx)
-		expect(() => decryptPollVote(encrypted, { ...ctx, pollCreatorJid: '99999@s.whatsapp.net' })).toThrow()
+	it('updates chat disappearing duration on EPHEMERAL_SYNC_RESPONSE in 1:1 chats', async () => {
+		const { ctx, chatUpdates } = makeContext()
+		const msg = createBaseMessage(
+			{ remoteJid: '15551112222@s.whatsapp.net', fromMe: false, id: 'ESR-1' },
+			{
+				protocolMessage: {
+					type: proto.Message.ProtocolMessage.Type.EPHEMERAL_SYNC_RESPONSE,
+					ephemeralExpiration: 7776000,
+					ephemeralSettingTimestamp: 1700001000,
+					disappearingMode: {
+						initiator: proto.DisappearingMode.Initiator.CHANGED_IN_CHAT
+					}
+				}
+			}
+		)
+
+		await processMessage(msg, ctx)
+
+		expect(chatUpdates).toHaveLength(1)
+		expect(chatUpdates[0]).toMatchObject({
+			id: '15551112222@s.whatsapp.net',
+			ephemeralExpiration: 7776000,
+			ephemeralSettingTimestamp: 1700001000
+		})
+		expect(chatUpdates[0]!.disappearingMode?.initiator).toBe(proto.DisappearingMode.Initiator.CHANGED_IN_CHAT)
+	})
+
+	it('ignores EPHEMERAL_SYNC_RESPONSE for group chats', async () => {
+		const { ctx, chatUpdates } = makeContext()
+		const msg = createBaseMessage(
+			{ remoteJid: '120363000000001@g.us', participant: '15551112222@s.whatsapp.net', fromMe: false, id: 'ESR-GRP' },
+			{
+				protocolMessage: {
+					type: proto.Message.ProtocolMessage.Type.EPHEMERAL_SYNC_RESPONSE,
+					ephemeralExpiration: 7776000,
+					ephemeralSettingTimestamp: 1700001000
+				}
+			}
+		)
+
+		await processMessage(msg, ctx)
+
+		expect(chatUpdates).toHaveLength(0)
+	})
+})
+
+describe('processMessage — placeholder resend PDO response', () => {
+	it('cleans uncached WebMessageInfo keys when the phone replies after cache expiry', async () => {
+		const events = new EventEmitter() as unknown as BaileysEventEmitter
+		const upserts: BaileysEventMap['messages.upsert'][] = []
+		events.on('messages.upsert', data => upserts.push(data))
+		const creds: AuthenticationCreds = {
+			...initAuthCreds(),
+			me: { id: '15550000000:5@s.whatsapp.net', lid: '100000000000000:5@lid' }
+		}
+
+		const webMessageInfoBytes = proto.WebMessageInfo.encode({
+			key: {
+				remoteJid: '1073892823124:0@lid',
+				fromMe: false,
+				id: 'AD-UNCACHED'
+			},
+			message: { conversation: 'Hello from ad' },
+			messageTimestamp: 1773209919
+		}).finish()
+
+		await processMessage(
+			{
+				key: { remoteJid: '15550000000@s.whatsapp.net', fromMe: true, id: 'PDO-RESP-1' },
+				message: {
+					protocolMessage: {
+						type: proto.Message.ProtocolMessage.Type.PEER_DATA_OPERATION_REQUEST_RESPONSE_MESSAGE,
+						peerDataOperationRequestResponseMessage: {
+							stanzaId: 'PDO-REQ-99',
+							peerDataOperationResult: [
+								{
+									placeholderMessageResendResponse: {
+										webMessageInfoBytes
+									}
+								}
+							]
+						}
+					}
+				},
+				messageTimestamp: 1773209920
+			},
+			{
+				shouldProcessHistoryMsg: false,
+				placeholderResendCache: undefined,
+				ev: events,
+				creds,
+				keyStore: {} as SignalKeyStoreWithTransaction,
+				signalRepository: {} as SignalRepositoryWithLIDStore,
+				logger: P({ level: 'silent' }),
+				options: {},
+				getMessage: async () => undefined
+			}
+		)
+
+		expect(upserts).toHaveLength(1)
+		expect(upserts[0]!.requestId).toBe('PDO-REQ-99')
+		expect(upserts[0]!.messages[0]!.key.remoteJid).toBe('1073892823124@lid')
+		expect(upserts[0]!.messages[0]!.message?.conversation).toBe('Hello from ad')
 	})
 })

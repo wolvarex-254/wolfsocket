@@ -34,12 +34,11 @@ jest.unstable_mockModule('../../Socket/Client/index', () => ({
 	WebSocketClient: FakeSocketClient
 }))
 
-const { proto } = await import('../../../WAProto/index.js')
+const { proto } = await import('protococktail')
 const { DEFAULT_CONNECTION_CONFIG } = await import('../../Defaults')
 const { default: makeWASocket } = await import('../../Socket')
-const { Curve, generateSignalPubKey, encodeBigEndian, unpadRandomMax16, useMultiFileAuthState } = await import(
-	'../../Utils'
-)
+const { Curve, generateSignalPubKey, encodeBigEndian, unpadRandomMax16, useMultiFileAuthState } =
+	await import('../../Utils')
 const { makeSession } = await import('../TestUtils/session')
 
 const ME_ID = '1234567890:1@s.whatsapp.net'

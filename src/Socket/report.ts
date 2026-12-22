@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto'
-import { proto } from '../../WAProto/index.js'
+import { proto } from 'protococktail'
 import type { WAMessage } from '../Types/Message'
 import {
 	SPAM_FLOWS,

@@ -5,11 +5,15 @@ export type GroupParticipant = Contact & {
 	isAdmin?: boolean
 	isSuperAdmin?: boolean
 	admin?: 'admin' | 'superadmin' | null
-	/** free-text member tag (max 30 chars) — the label a member sets for themselves in the group */
-	tag?: string
 }
 
 export type ParticipantAction = 'add' | 'remove' | 'promote' | 'demote' | 'modify'
+
+/**
+ * Who may send the recent message history to new members.
+ * `all_member_share_toggle_on` is a server value WA Web parses but does not set itself.
+ */
+export type GroupMemberShareHistoryMode = 'admin_share' | 'all_member_share' | 'all_member_share_toggle_on'
 
 export type RequestJoinAction = 'created' | 'revoked' | 'rejected'
 
@@ -44,10 +48,16 @@ export interface GroupMetadata {
 	restrict?: boolean
 	/** is set when the group only allows admins to write messages */
 	announce?: boolean
+	/** is set when members may report messages to group admins */
+	allowAdminReports?: boolean
 	/** is set when the group also allows members to add participants */
 	memberAddMode?: boolean
 	/** Request approval to join the group */
 	joinApprovalMode?: boolean
+	/** who may send the recent message history to new members (`<member_share_group_history_mode>`) */
+	memberShareGroupHistoryMode?: GroupMemberShareHistoryMode
+	/** is set while WhatsApp has suspended the group (`<suspended/>` in the group info) */
+	suspended?: boolean
 	/** is this a community */
 	isCommunity?: boolean
 	/** is this the announce of a community */
@@ -62,6 +72,20 @@ export interface GroupMetadata {
 	author?: string
 	authorPn?: string
 	authorUsername?: string
+}
+
+/** A message reported to group admins, with the members who reported it. */
+export interface GroupAdminReport {
+	messageId: string
+	reporters: { jid: string; timestamp: number }[]
+}
+
+export type GroupCreateOptions = {
+	/**
+	 * Sent as `<member_share_group_history_mode>` inside `<create>`.
+	 * WA Web always sends it and defaults to `all_member_share`; Baileys only sends it when set.
+	 */
+	memberShareGroupHistoryMode?: 'admin_share' | 'all_member_share'
 }
 
 export interface WAGroupCreateResponse {

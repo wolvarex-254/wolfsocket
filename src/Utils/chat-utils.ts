@@ -1,6 +1,30 @@
 import { Boom } from '@hapi/boom'
-import { expandAppStateKeys } from 'whatsapp-rust-bridge'
-import { proto } from '../../WAProto/index.js'
+import {
+	expandAppStateKeys,
+	generateContentMac,
+	generateIndexMac,
+	generatePatchMac as generateCorePatchMac,
+	generateSnapshotMac as generateCoreSnapshotMac
+} from 'baileys-core'
+import { proto } from 'protococktail'
+
+/**
+ * Thrown when a patch's local and server LTHash MACs differ.
+ *
+ * `decodePatches` throws this error so the caller can recover by resyncing the
+ * collection from a snapshot.
+ */
+export class LTHashMismatchError extends Error {
+	readonly patchName: string
+	readonly version: number
+	constructor(patchName: string, version: number) {
+		super(`LTHash verification failed for patch "${patchName}" at version ${version}`)
+		this.name = 'LTHashMismatchError'
+		this.patchName = patchName
+		this.version = version
+	}
+}
+
 import type {
 	BaileysEventEmitter,
 	Chat,
@@ -8,6 +32,7 @@ import type {
 	ChatMutation,
 	ChatUpdate,
 	Contact,
+	CoreEventSink,
 	InitialAppStateSyncOptions,
 	LastMessageList,
 	LTHashState,
@@ -20,8 +45,16 @@ import {
 	type MessageLabelAssociation
 } from '../Types/LabelAssociation'
 import { type BinaryNode, getBinaryNodeChild, getBinaryNodeChildren, isJidGroup, jidNormalizedUser } from '../WABinary'
+import { emitAssignmentUpdate, parseAssignment } from './chat-assignment'
 import { aesDecrypt, aesEncrypt, hmacSign } from './crypto'
 import { toNumber } from './generics'
+import {
+	decodeSyncActionData,
+	encodeSyncActionData,
+	GROUP_HISTORY_TOGGLE_ACTION,
+	GroupHistoryToggleMode,
+	type SyncActionValueWithGroupHistoryToggle
+} from './group-history-toggle'
 import type { ILogger } from './logger'
 import { LT_HASH_ANTI_TAMPERING } from './lt-hash'
 import { downloadContentFromMessage } from './messages-media'
@@ -33,12 +66,16 @@ export type ChatMutationMap = { [index: string]: ChatMutation }
 
 const mutationKeys = (keydata: Uint8Array) => {
 	const keys = expandAppStateKeys(keydata)
-	return {
-		indexKey: keys.indexKey,
-		valueEncryptionKey: keys.valueEncryptionKey,
-		valueMacKey: keys.valueMacKey,
-		snapshotMacKey: keys.snapshotMacKey,
-		patchMacKey: keys.patchMacKey
+	try {
+		return {
+			indexKey: keys.indexKey,
+			valueEncryptionKey: keys.valueEncryptionKey,
+			valueMacKey: keys.valueMacKey,
+			snapshotMacKey: keys.snapshotMacKey,
+			patchMacKey: keys.patchMacKey
+		}
+	} finally {
+		keys.free()
 	}
 }
 
@@ -176,19 +213,23 @@ export const encodeSyncdPatch = async (
 	state = { ...state, indexValueMap: { ...state.indexValueMap } }
 
 	const indexBuffer = Buffer.from(JSON.stringify(index))
-	const dataProto = proto.SyncActionData.fromObject({
+	const encoded = encodeSyncActionData({
 		index: indexBuffer,
 		value: syncAction,
 		padding: new Uint8Array(0),
 		version: apiVersion
 	})
-	const encoded = proto.SyncActionData.encode(dataProto).finish()
 
 	const keyValue = mutationKeys(key.keyData!)
 
 	const encValue = aesEncrypt(encoded, keyValue.valueEncryptionKey)
-	const valueMac = generateMac(operation, encValue, encKeyId, keyValue.valueMacKey)
-	const indexMac = hmacSign(indexBuffer, keyValue.indexKey)
+	const valueMac = generateContentMac(
+		operation === proto.SyncdMutation.SyncdOperation.SET ? 1 : 2,
+		encValue,
+		encKeyId,
+		keyValue.valueMacKey
+	)
+	const indexMac = generateIndexMac(indexBuffer, keyValue.indexKey)
 
 	// update LT hash
 	const generator = makeLtHashGenerator(state)
@@ -197,10 +238,11 @@ export const encodeSyncdPatch = async (
 
 	state.version += 1
 
-	const snapshotMac = generateSnapshotMac(state.hash, state.version, type, keyValue.snapshotMacKey)
+	const version = BigInt(state.version)
+	const snapshotMac = generateCoreSnapshotMac(state.hash, version, type, keyValue.snapshotMacKey)
 
 	const patch: proto.ISyncdPatch = {
-		patchMac: generatePatchMac(snapshotMac, [valueMac], state.version, type, keyValue.patchMacKey),
+		patchMac: generateCorePatchMac(snapshotMac, [valueMac], version, type, keyValue.patchMacKey),
 		snapshotMac: snapshotMac,
 		keyId: { id: encKeyId },
 		mutations: [
@@ -218,9 +260,6 @@ export const encodeSyncdPatch = async (
 			}
 		]
 	}
-
-	const base64Index = indexMac.toString('base64')
-	state.indexValueMap[base64Index] = { valueMac }
 
 	return { patch, state }
 }
@@ -275,7 +314,22 @@ export const decodeSyncdMutations = async (
 			continue
 		}
 
-		const syncAction = proto.SyncActionData.decode(result)
+		let syncAction: proto.ISyncActionData
+		try {
+			// keeps the group history toggle field, which protococktail does not decode
+			syncAction = decodeSyncActionData(result)
+		} catch {
+			// decrypted but not a SyncActionData — skip this record like a decrypt failure,
+			// instead of losing every other record in the collection. Its value MAC
+			// checked out, so the server's LTHash includes it: mix it in anyway, or
+			// verifying the collection's LTHash would fail and force a resync.
+			ltGenerator.mix({
+				indexMac: record.index!.blob!,
+				valueMac: ogValueMac,
+				operation: operation!
+			})
+			continue
+		}
 
 		if (validateMacs) {
 			const hmac = hmacSign(syncAction.index!, key.indexKey)
@@ -285,7 +339,7 @@ export const decodeSyncdMutations = async (
 		}
 
 		const indexStr = Buffer.from(syncAction.index!).toString()
-		onMutation({ syncAction, index: JSON.parse(indexStr) })
+		onMutation({ syncAction, index: JSON.parse(indexStr), operation: operation ?? undefined })
 
 		ltGenerator.mix({
 			indexMac: record.index!.blob!,
@@ -351,7 +405,23 @@ export const decodeSyncdPatch = async (
 	return result
 }
 
-export const extractSyncdPatches = async (result: BinaryNode, options: RequestInit) => {
+/**
+ * Decode the `<sync>` IQ result returned by the app-state-sync endpoint.
+ * When a collection's mutations are too large to fit inline, they're
+ * carried as an `ExternalBlobReference`; we fetch the blob via
+ * `downloadExternalBlob` — which in turn calls
+ * `downloadContentFromMessage` to hit the WhatsApp media CDN.
+ *
+ * `host` is the optional per-socket media-CDN hostname (from
+ * `sock.getMediaHost()`). Passing it threads through to the download so
+ * we hit the correct shard for this socket's region; omit it and the
+ * download falls back to `DEF_MEDIA_HOST` (`mmg.whatsapp.net`) which
+ * may 400 on regions WhatsApp routed to a different host.
+ *
+ * @returns The collections in the response. Each collection's `snapshot`
+ * is `undefined` when the response has no snapshot content for it.
+ */
+export const extractSyncdPatches = async (result: BinaryNode, options: RequestInit, host?: string) => {
 	const syncNode = getBinaryNodeChild(result, 'sync')
 	const collectionNodes = getBinaryNodeChildren(syncNode, 'collection')
 
@@ -377,7 +447,7 @@ export const extractSyncdPatches = async (result: BinaryNode, options: RequestIn
 				}
 
 				const blobRef = proto.ExternalBlobReference.decode(snapshotNode.content as Buffer)
-				const data = await downloadExternalBlob(blobRef, options)
+				const data = await downloadExternalBlob(blobRef, options, host)
 				snapshot = proto.SyncdSnapshot.decode(data)
 			}
 
@@ -403,8 +473,8 @@ export const extractSyncdPatches = async (result: BinaryNode, options: RequestIn
 	return final
 }
 
-export const downloadExternalBlob = async (blob: proto.IExternalBlobReference, options: RequestInit) => {
-	const stream = await downloadContentFromMessage(blob, 'md-app-state', { options })
+export const downloadExternalBlob = async (blob: proto.IExternalBlobReference, options: RequestInit, host?: string) => {
+	const stream = await downloadContentFromMessage(blob, 'md-app-state', { options, host })
 	const bufferArray: Buffer[] = []
 	for await (const chunk of stream) {
 		bufferArray.push(chunk)
@@ -413,8 +483,12 @@ export const downloadExternalBlob = async (blob: proto.IExternalBlobReference, o
 	return Buffer.concat(bufferArray)
 }
 
-export const downloadExternalPatch = async (blob: proto.IExternalBlobReference, options: RequestInit) => {
-	const buffer = await downloadExternalBlob(blob, options)
+export const downloadExternalPatch = async (
+	blob: proto.IExternalBlobReference,
+	options: RequestInit,
+	host?: string
+) => {
+	const buffer = await downloadExternalBlob(blob, options, host)
 	const syncData = proto.SyncdMutations.decode(buffer)
 	return syncData
 }
@@ -484,7 +558,8 @@ export const decodePatches = async (
 	options: RequestInit,
 	minimumVersionNumber?: number,
 	logger?: ILogger,
-	validateMacs = true
+	validateMacs = true,
+	host?: string
 ) => {
 	const newState: LTHashState = {
 		...initial,
@@ -497,7 +572,7 @@ export const decodePatches = async (
 		const { version, keyId, snapshotMac } = syncd
 		if (syncd.externalMutations) {
 			logger?.trace({ name, version }, 'downloading external patch')
-			const ref = await downloadExternalPatch(syncd.externalMutations, options)
+			const ref = await downloadExternalPatch(syncd.externalMutations, options, host)
 			logger?.debug({ name, version, mutations: ref.mutations.length }, 'downloaded external patch')
 			syncd.mutations?.push(...ref.mutations)
 		}
@@ -541,8 +616,11 @@ export const decodePatches = async (
 			const result = mutationKeys(keyEnc.keyData!)
 			const computedSnapshotMac = generateSnapshotMac(newState.hash, newState.version, name, result.snapshotMacKey)
 			if (Buffer.compare(snapshotMac!, computedSnapshotMac) !== 0) {
-				logger?.warn({ name, version: newState.version }, 'LTHash verification failed, skipping remaining patches')
-				break
+				logger?.warn(
+					{ name, version: newState.version },
+					'LTHash verification failed — throwing LTHashMismatchError (M7) so caller can resync from snapshot'
+				)
+				throw new LTHashMismatchError(name, newState.version)
 			}
 		}
 
@@ -651,8 +729,6 @@ export const chatModificationToAppPatch = (mod: ChatModification, jid: string) =
 					messageRange: getMessageRange(mod.lastMessages)
 				}
 			},
-			// index[2] is '1' to clear starred messages too (the app's "Clear starred messages" checkbox ticked),
-			// '0' to keep them — default '1', matching the previous behaviour
 			index: ['clearChat', jid, mod.deleteStarred === false ? '0' : '1', '0'],
 			type: 'regular_high',
 			apiVersion: 6,
@@ -743,6 +819,15 @@ export const chatModificationToAppPatch = (mod: ChatModification, jid: string) =
 			apiVersion: 2,
 			operation: OP.SET
 		}
+	} else if ('chatAssignment' in mod) {
+		// WAWebChatAssignmentSync clears with SET and an explicitly present empty ID.
+		patch = {
+			syncAction: { chatAssignment: { deviceAgentId: mod.chatAssignment.agentId } },
+			index: ['agentChatAssignment', jidNormalizedUser(jid)],
+			type: 'regular',
+			apiVersion: 7,
+			operation: OP.SET
+		}
 	} else if ('addLabel' in mod) {
 		patch = {
 			syncAction: {
@@ -813,6 +898,20 @@ export const chatModificationToAppPatch = (mod: ChatModification, jid: string) =
 			apiVersion: 3,
 			operation: OP.SET
 		}
+	} else if ('groupHistoryToggle' in mod) {
+		// WAWebGroupHistoryToggleSync.getGroupHistoryToggleMutation
+		const syncAction: SyncActionValueWithGroupHistoryToggle = {
+			groupHistoryToggleAction: {
+				groupHistoryToggleMode: mod.groupHistoryToggle ? GroupHistoryToggleMode.ON : GroupHistoryToggleMode.OFF
+			}
+		}
+		patch = {
+			syncAction,
+			index: [GROUP_HISTORY_TOGGLE_ACTION, jid],
+			type: 'regular_low',
+			apiVersion: 1,
+			operation: OP.SET
+		}
 	} else {
 		throw new Boom('not supported')
 	}
@@ -824,7 +923,7 @@ export const chatModificationToAppPatch = (mod: ChatModification, jid: string) =
 
 export const processSyncAction = (
 	syncAction: ChatMutation,
-	ev: BaileysEventEmitter,
+	ev: CoreEventSink,
 	me: Contact,
 	initialSyncOpts?: InitialAppStateSyncOptions,
 	logger?: ILogger
@@ -839,7 +938,25 @@ export const processSyncAction = (
 		index: [type, id, msgId, fromMe]
 	} = syncAction
 
-	if (action?.muteAction) {
+	// A REMOVE retracts the mutation at this index, so the retracted action must
+	// not be applied again here. WA Web acts on contact removals and reports the
+	// others as unsupported; a label is unassigned with a SET whose `labeled` is false.
+	if (
+		syncAction.operation === proto.SyncdMutation.SyncdOperation.REMOVE &&
+		type !== 'deviceAgent' &&
+		type !== 'agentChatAssignment'
+	) {
+		if (type === 'contact' && id) {
+			ev.emit('contacts.update', [{ id, name: undefined, notify: undefined }])
+		}
+
+		return
+	}
+
+	if (type === 'deviceAgent' || type === 'agentChatAssignment') {
+		const update = parseAssignment(syncAction, me)
+		if (update) emitAssignmentUpdate(ev as BaileysEventEmitter, update)
+	} else if (action?.muteAction) {
 		ev.emit('chats.update', [
 			{
 				id,
@@ -940,30 +1057,28 @@ export const processSyncAction = (
 		if (!isInitialSync) {
 			ev.emit('chats.delete', [id!])
 		}
-	} else if (action?.clearChatAction || type === 'clearChat') {
-		// a clear from another device arrives as an app-state patch with only a
-		// messageRange; fold it into chats.update with an empty messages list so
-		// listeners can see the chat was cleared. Like delete, only emit outside
-		// the initial sync — during the initial sync a clear is just part of the
-		// baseline state.
-		if (!isInitialSync) {
-			ev.emit('chats.update', [
-				{
-					id,
-					messages: [],
-					conditional: getChatUpdateConditional(id!, action?.clearChatAction?.messageRange)
-				}
-			])
-		}
 	} else if (action?.labelEditAction) {
-		const { name, color, deleted, predefinedId } = action.labelEditAction
+		const {
+			name,
+			color,
+			deleted,
+			predefinedId,
+			type: listType,
+			isActive,
+			isImmutable,
+			orderIndex
+		} = action.labelEditAction
 
 		ev.emit('labels.edit', {
 			id: id!,
 			name: name!,
 			color: color!,
 			deleted: deleted!,
-			predefinedId: predefinedId ? String(predefinedId) : undefined
+			predefinedId: predefinedId ? String(predefinedId) : undefined,
+			type: listType ?? undefined,
+			isActive: isActive ?? undefined,
+			isImmutable: isImmutable ?? undefined,
+			orderIndex: orderIndex ?? undefined
 		})
 	} else if (action?.labelAssociationAction) {
 		ev.emit('labels.association', {
@@ -997,6 +1112,21 @@ export const processSyncAction = (
 		})
 	} else if (action?.statusPrivacy) {
 		ev.emit('settings.update', { setting: 'statusPrivacy', value: action.statusPrivacy })
+	} else if (type === GROUP_HISTORY_TOGGLE_ACTION) {
+		// WAWebGroupHistoryToggleSync: only set mutations with an ON/OFF mode on a group are applied
+		const toggleValue: SyncActionValueWithGroupHistoryToggle | null | undefined = action
+		const mode = toggleValue?.groupHistoryToggleAction?.groupHistoryToggleMode
+		if (id && isJidGroup(id) && (mode === GroupHistoryToggleMode.ON || mode === GroupHistoryToggleMode.OFF)) {
+			ev.emit('chats.update', [
+				{
+					id,
+					groupHistoryToggle: mode === GroupHistoryToggleMode.ON,
+					conditional: getChatUpdateConditional(id, undefined)
+				}
+			])
+		} else {
+			logger?.debug({ id, mode }, 'ignoring malformed group history toggle')
+		}
 	} else if (action?.lockChatAction) {
 		ev.emit('chats.lock', { id: id!, locked: !!action.lockChatAction.locked })
 	} else if (action?.privacySettingDisableLinkPreviewsAction) {
@@ -1009,13 +1139,6 @@ export const processSyncAction = (
 			setting: 'notificationActivitySetting',
 			value: action.notificationActivitySettingAction.notificationActivitySetting
 		})
-	} else if (action?.settingsSyncAction) {
-		// Global settings sync — carries the default notification
-		// tone ids (defaultNotificationToneId,
-		// groupDefaultNotificationToneId, notificationToneId,
-		// statusNotificationToneId). Per-chat tones have no sync
-		// action: they are a phone-local setting.
-		ev.emit('settings.update', { setting: 'settingsSync', value: action.settingsSyncAction })
 	} else if (action?.lidContactAction) {
 		ev.emit('contacts.upsert', [
 			{

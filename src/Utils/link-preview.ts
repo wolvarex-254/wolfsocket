@@ -1,11 +1,13 @@
 import { Boom } from '@hapi/boom'
 import { promises as dns } from 'dns'
 import http from 'http'
-import https from 'https'
+import https, { type Agent } from 'https'
 import { BlockList, isIP, type LookupFunction } from 'net'
-import { Readable } from 'stream'
+import { Readable, Transform } from 'stream'
 import zlib from 'zlib'
 import type { WAMediaUploadFunction, WAUrlInfo } from '../Types'
+import { toHeaderRecord } from './headers'
+import { getCustomGlobalDispatcher, httpFetch, REDIRECT_STATUSES } from './http-request'
 import type { ILogger } from './logger'
 import { prepareWAMessageMedia } from './messages'
 import { extractImageThumb } from './messages-media'
@@ -46,6 +48,7 @@ for (const [network, prefix] of [
 	['64:ff9b:1::', 48],
 	['100::', 64],
 	['2001:db8::', 32],
+	['3fff::', 20],
 	['2002::', 16],
 	['fc00::', 7],
 	['fe80::', 10],
@@ -114,21 +117,35 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
 	)
 }
 
-type PreviewFetchOptions = URLGenerationOptions['fetchOpts'] & Pick<RequestInit, 'dispatcher'>
+type PreviewFetchOptions = URLGenerationOptions['fetchOpts']
+
+/** Errors the stream once more than `maxBytes` have passed through */
+const limitBytes = (body: Readable, maxBytes: number | undefined): Readable => {
+	if (!maxBytes) {
+		return body
+	}
+
+	let seen = 0
+	const limited = new Transform({
+		transform(chunk: Buffer, _encoding, callback) {
+			seen += chunk.length
+			if (seen > maxBytes) {
+				callback(new Boom('Link preview image exceeds maxContentLength', { statusCode: 413 }))
+			} else {
+				callback(null, chunk)
+			}
+		}
+	})
+	body.on('error', err => limited.destroy(err))
+	limited.on('close', () => body.destroy())
+	return body.pipe(limited)
+}
 
 type PreviewResponse = {
 	url: string
 	status: number
 	headers: Record<string, string>
 	body: Readable
-}
-
-const toHeaderRecord = (headers: HeadersInit | Headers | undefined) => {
-	const record: Record<string, string> = {}
-	new Headers(headers ?? {}).forEach((value, key) => {
-		record[key] = value
-	})
-	return record
 }
 
 /**
@@ -231,15 +248,16 @@ const requestDirect = (url: URL, headers: Record<string, string>, signal: AbortS
 
 /**
  * One request through fetch. Used when the app routes requests through its own
- * dispatcher or a proxyUrl: the proxy connects, so only the pre-check applies.
+ * agent, dispatcher or a proxyUrl: the proxy connects, so only the pre-check applies.
  */
 const requestViaFetch = async (
 	url: URL,
 	headers: Record<string, string>,
 	signal: AbortSignal | undefined,
-	{ dispatcher, proxyUrl }: PreviewFetchOptions
+	{ agent, dispatcher, proxyUrl }: PreviewFetchOptions
 ): Promise<PreviewResponse> => {
-	const response = await fetch(proxyUrl ? proxyUrl + url.toString() : url.toString(), {
+	const response = await httpFetch(proxyUrl ? proxyUrl + url.toString() : url.toString(), {
+		agent,
 		dispatcher,
 		method: 'GET',
 		headers,
@@ -306,7 +324,7 @@ const fetchPreviewResource = async (
 	credentialOrigin?: string
 ): Promise<PreviewResponse> => {
 	const headers = toHeaderRecord(fetchOpts.headers)
-	const signal = fetchOpts.timeout ? AbortSignal.timeout(fetchOpts.timeout) : undefined
+	const signal = typeof fetchOpts.timeout === 'number' ? AbortSignal.timeout(fetchOpts.timeout) : undefined
 	let current = new URL(url)
 	credentialOrigin ??= current.origin
 	for (let redirects = 0; ; redirects++) {
@@ -314,11 +332,11 @@ const fetchPreviewResource = async (
 		await untilAborted(assertPublicHttpUrl(current.toString()), signal)
 		const hopHeaders = headersForOrigin(headers, credentialOrigin, current)
 		const response =
-			fetchOpts.dispatcher || fetchOpts.proxyUrl
+			fetchOpts.agent || fetchOpts.dispatcher || fetchOpts.proxyUrl || getCustomGlobalDispatcher()
 				? await requestViaFetch(current, hopHeaders, signal, fetchOpts)
 				: await requestDirect(current, hopHeaders, signal)
 		const location = response.headers['location']
-		if (response.status >= 300 && response.status < 400 && location) {
+		if (REDIRECT_STATUSES.has(response.status) && location) {
 			response.body.destroy()
 			if (redirects >= MAX_PREVIEW_REDIRECTS) {
 				throw new Boom('Too many redirects for link preview', { statusCode: 400 })
@@ -330,7 +348,11 @@ const fetchPreviewResource = async (
 
 		if (response.status < 200 || response.status >= 300) {
 			response.body.destroy()
-			throw new Boom('Failed to fetch link preview resource', { statusCode: response.status || 500 })
+			// Boom only takes error statuses; anything else (a 304, say) is reported as a bad gateway
+			throw new Boom('Failed to fetch link preview resource', {
+				statusCode: response.status >= 400 ? response.status : 502,
+				data: { status: response.status }
+			})
 		}
 
 		return response
@@ -349,7 +371,11 @@ const readPreviewHtml = async ({ body, headers }: PreviewResponse) => {
 		}
 	}
 
-	const charset = /charset=([^;]+)/i.exec(headers['content-type'] ?? '')?.[1]?.trim()
+	const charset = /charset=\s*(?:"([^"]*)"|([^;\s]+))/i
+		.exec(headers['content-type'] ?? '')
+		?.slice(1)
+		.find(Boolean)
+		?.trim()
 	let decoder: TextDecoder
 	try {
 		decoder = new TextDecoder(charset || 'utf-8')
@@ -366,7 +392,8 @@ const getCompressedJpegThumbnail = async (
 	{ thumbnailWidth, fetchOpts }: URLGenerationOptions,
 	credentialOrigin: string
 ) => {
-	const { body } = await fetchPreviewResource(url, fetchOpts, credentialOrigin)
+	const { body: unlimited } = await fetchPreviewResource(url, fetchOpts, credentialOrigin)
+	const body = limitBytes(unlimited, fetchOpts.maxContentLength)
 	const result = await extractImageThumb(body, thumbnailWidth)
 	return result
 }
@@ -377,6 +404,12 @@ export type URLGenerationOptions = {
 		/** Timeout in ms */
 		timeout: number
 		proxyUrl?: string
+		/** undici dispatcher (for example a ProxyAgent). The address is checked before each request, not when the dispatcher connects. */
+		dispatcher?: RequestInit['dispatcher']
+		/** Node http(s) Agent (for example an HttpsProxyAgent), checked the same way as `dispatcher` */
+		agent?: Agent
+		/** refuse thumbnail images larger than this many bytes */
+		maxContentLength?: number
 		headers?: HeadersInit
 	}
 	uploadImage?: WAMediaUploadFunction
@@ -434,7 +467,7 @@ export const getUrlInfo = async (
 				if (image && opts.uploadImage) {
 					const { body } = await fetchPreviewResource(image, opts.fetchOpts, pageOrigin)
 					const { imageMessage } = await prepareWAMessageMedia(
-						{ image: { stream: body } },
+						{ image: { stream: limitBytes(body, opts.fetchOpts.maxContentLength) } },
 						{
 							upload: opts.uploadImage,
 							mediaTypeOverride: 'thumbnail-link',
@@ -447,9 +480,10 @@ export const getUrlInfo = async (
 					urlInfo.jpegThumbnail = (await getCompressedJpegThumbnail(image, opts, pageOrigin)).buffer
 				}
 			} catch (error: any) {
-				// A bad/missing thumbnail must not kill the whole preview:
-				// title/description were already fetched and still return.
-				opts.logger?.debug({ err: error.stack, url: previewLink }, 'error in generating thumbnail')
+				opts.logger?.debug(
+					{ err: error instanceof Error ? error.stack : error, url: previewLink },
+					'error in generating thumbnail'
+				)
 			}
 
 			return urlInfo

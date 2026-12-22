@@ -22,6 +22,16 @@ export type IdentityChangeContext = {
 	debounceCache: NodeCache<boolean>
 	logger: ILogger
 	/**
+	 * Tracks identity-change refreshes currently in flight, keyed by jid (M11
+	 * fix). A long-running `assertSessions` previously outlived the debounce
+	 * TTL, letting a second identity change for the same jid race a parallel
+	 * refresh and overwrite each other. The set MUST be the same instance for
+	 * every invocation in a socket lifetime — otherwise the guard is moot.
+	 * Optional for callers written against 7.0.x: when omitted, one set is kept
+	 * per `debounceCache` instance, which is already per socket.
+	 */
+	inFlightRefreshes?: Set<string>
+	/**
 	 * Invoked right before `assertSessions` is called for an existing-session identity change.
 	 * Used to kick off fire-and-forget side effects (e.g. tctoken re-issuance) in the same
 	 * order WA Web does — i.e. before the E2E session is re-established.
@@ -30,10 +40,24 @@ export type IdentityChangeContext = {
 	onBeforeSessionRefresh?: (jid: string) => void
 }
 
+const inFlightByDebounceCache = new WeakMap<object, Set<string>>()
+
+const inFlightSet = (ctx: IdentityChangeContext): Set<string> => {
+	if (ctx.inFlightRefreshes) return ctx.inFlightRefreshes
+	let set = inFlightByDebounceCache.get(ctx.debounceCache)
+	if (!set) {
+		set = new Set()
+		inFlightByDebounceCache.set(ctx.debounceCache, set)
+	}
+
+	return set
+}
+
 export async function handleIdentityChange(
 	node: BinaryNode,
 	ctx: IdentityChangeContext
 ): Promise<IdentityChangeResult> {
+	const inFlightRefreshes = inFlightSet(ctx)
 	const from = node.attrs.from
 	if (!from) {
 		return { action: 'invalid_notification' }
@@ -63,6 +87,15 @@ export async function handleIdentityChange(
 		return { action: 'debounced' }
 	}
 
+	// M11 fix: even if the debounce TTL has elapsed, a previous refresh for
+	// this jid may still be running. Skip rather than racing it.
+	if (inFlightRefreshes.has(from)) {
+		// Reported as `debounced`: adding a result variant would break exhaustive
+		// switches in callers written against 7.0.x.
+		ctx.logger.debug({ jid: from }, 'skipping identity assert (refresh already in flight)')
+		return { action: 'debounced' }
+	}
+
 	ctx.debounceCache.set(from, true)
 
 	const isOfflineNotification = !isStringNullOrEmpty(node.attrs.offline)
@@ -82,11 +115,14 @@ export async function handleIdentityChange(
 
 	ctx.onBeforeSessionRefresh?.(from)
 
+	inFlightRefreshes.add(from)
 	try {
 		await ctx.assertSessions([from], true)
 		return { action: 'session_refreshed' }
 	} catch (error) {
 		ctx.logger.warn({ error, jid: from }, 'failed to assert sessions after identity change')
 		return { action: 'session_refresh_failed', error }
+	} finally {
+		inFlightRefreshes.delete(from)
 	}
 }

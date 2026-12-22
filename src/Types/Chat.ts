@@ -1,4 +1,4 @@
-import type { proto } from '../../WAProto/index.js'
+import type { proto } from 'protococktail'
 import type { AccountSettings } from './Auth'
 import type { QuickReplyAction } from './Bussines.js'
 import type { BufferedEventData } from './Events'
@@ -20,11 +20,8 @@ export type WAPrivacyCallValue = 'all' | 'known'
 
 export type WAPrivacyMessagesValue = 'all' | 'contacts'
 
-/**
- * Privacy categories that can be changed in one call with
- * updatePrivacySettings. Only the categories present are changed;
- * the rest are left alone.
- */
+/** set of statuses visible to other people; see updatePresence() in WhatsAppWeb.Send */
+/** Privacy categories that can be changed in one call with updatePrivacySettings (wolfsocket). */
 export type PrivacySettingsUpdate = {
 	call?: WAPrivacyCallValue
 	status?: WAPrivacyValue
@@ -36,7 +33,6 @@ export type PrivacySettingsUpdate = {
 	messages?: WAPrivacyMessagesValue
 }
 
-/** set of statuses visible to other people; see updatePresence() in WhatsAppWeb.Send */
 export type WAPresence = 'unavailable' | 'available' | 'composing' | 'recording' | 'paused'
 
 export const ALL_WA_PATCH_NAMES = [
@@ -61,6 +57,7 @@ export type BotListInfo = {
 }
 
 export type ChatMutation = {
+	operation?: proto.SyncdMutation.SyncdOperation
 	syncAction: proto.ISyncActionData
 	index: string[]
 }
@@ -76,6 +73,11 @@ export type WAPatchCreate = {
 export type Chat = proto.IConversation & {
 	/** unix timestamp of when the last message was received in the chat */
 	lastMessageRecvTimestamp?: number
+	/**
+	 * for groups: whether to share recent messages by default when adding members,
+	 * synced through the `group_history_toggle` app state action
+	 */
+	groupHistoryToggle?: boolean
 }
 
 export type ChatUpdate = Partial<
@@ -115,7 +117,7 @@ export type ChatModification =
 	| {
 			clear: boolean
 			lastMessages: LastMessageList
-			/** false keeps starred messages (the app's "Clear starred messages" checkbox unticked); default true clears them too */
+			/** false keeps starred messages; default true clears them too (wolfsocket) */
 			deleteStarred?: boolean
 	  }
 	| {
@@ -134,6 +136,7 @@ export type ChatModification =
 	| { delete: true; lastMessages: LastMessageList }
 	| { contact: proto.SyncActionValue.IContactAction | null }
 	| { disableLinkPreviews: proto.SyncActionValue.IPrivacySettingDisableLinkPreviewsAction }
+	| { chatAssignment: { agentId: string } }
 	// Label
 	| { addLabel: LabelActionBody }
 	// Label assosiation
@@ -142,6 +145,8 @@ export type ChatModification =
 	| { addMessageLabel: MessageLabelAssociationActionBody }
 	| { removeMessageLabel: MessageLabelAssociationActionBody }
 	| { quickReply: QuickReplyAction }
+	/** group only: share recent messages by default when adding members (`group_history_toggle`) */
+	| { groupHistoryToggle: boolean }
 
 export type InitialReceivedChatsState = {
 	[jid: string]: {

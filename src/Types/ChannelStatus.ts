@@ -1,4 +1,4 @@
-import type { proto } from '../../WAProto/index.js'
+import type { proto } from 'protococktail'
 
 /**
  * A channel status: the temporary (24h) update a channel admin posts from
