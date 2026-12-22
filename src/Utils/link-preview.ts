@@ -451,7 +451,7 @@ export const getUrlInfo = async (
 				// wolfsocket: a bad/missing thumbnail must not kill the whole
 				// preview — fall back to local compression before giving up.
 				try {
-					urlInfo.jpegThumbnail = image ? (await getCompressedJpegThumbnail(image, opts)).buffer : undefined
+					urlInfo.jpegThumbnail = image ? (await getCompressedJpegThumbnail(image, opts, pageOrigin)).buffer : undefined
 				} catch {
 					// No thumbnail — the preview (title/description) still returns.
 				}
