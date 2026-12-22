@@ -447,14 +447,9 @@ export const getUrlInfo = async (
 					urlInfo.jpegThumbnail = (await getCompressedJpegThumbnail(image, opts, pageOrigin)).buffer
 				}
 			} catch (error: any) {
+				// A bad/missing thumbnail must not kill the whole preview:
+				// title/description were already fetched and still return.
 				opts.logger?.debug({ err: error.stack, url: previewLink }, 'error in generating thumbnail')
-				// wolfsocket: a bad/missing thumbnail must not kill the whole
-				// preview — fall back to local compression before giving up.
-				try {
-					urlInfo.jpegThumbnail = image ? (await getCompressedJpegThumbnail(image, opts, pageOrigin)).buffer : undefined
-				} catch {
-					// No thumbnail — the preview (title/description) still returns.
-				}
 			}
 
 			return urlInfo

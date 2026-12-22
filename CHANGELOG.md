@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.1.1 (2026-12-22) — security patch release
+
+Backports the upstream Baileys **v7.0.2 security fixes** and the v7.2.1
+refused-prekeys reliability fix. **Upgrade recommended for everyone.**
+
+- **Curve.verify** now returns the actual signature-check result
+  (GHSA-xq6x-f65q-gm4j) — Noise server-certificate verification and
+  pairing account-signature checks were previously ineffective.
+- **Noise handshake** verifies the full certificate chain and rejects
+  undecodable certificate details.
+- **libsignal ≥ 6.0.1** required (GHSA-26m9-5cgg-jg63: session key
+  material in logs), plus libsignal session entries redacted in logs.
+- **Retry receipts** are only answered with messages we sent
+  (GHSA-mchp-4q3r-rw7m).
+- **Stanza handlers** are crash-isolated — a throwing handler or
+  listener no longer kills the process (GHSA-mpch-h3qj-2v56).
+- **Media downloads** validate URLs/hosts, check the media MAC, and
+  drop credential headers on cross-host redirects
+  (GHSA-j837-5w38-8ccf).
+- **Link previews** only fetch public addresses, check addresses at
+  connect time, follow redirects safely, and scope credentials to
+  their origin (GHSA-cwvh-p3gm-x27q).
+- **Sender-key distribution** group ids are validated, closing the
+  auth-file path escape (GHSA-6v5f-rv4q-qmqr).
+- **Sends survive refused pre-keys** (upstream v7.2.1): one stale or
+  removed companion device no longer fails the whole send.
+- Verified already present, no change needed: retry-479
+  double-encryption fix and per-id retry budget (upstream v7.2.1).
+
 ## Unreleased
 
 ### README: view-once and app-state patches documented (2026-12-06)
