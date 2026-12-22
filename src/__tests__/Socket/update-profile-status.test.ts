@@ -55,12 +55,12 @@ describe('updateProfileStatus', () => {
 		jest.restoreAllMocks()
 	})
 
-	it('updates About via MEX xwa2_update_text_status without an expiry', async () => {
+	it('updates About via MEX xwa2_update_text_status without an expiry, then dual-writes legacy', async () => {
 		query.mockResolvedValue(makeMexResult({ data: { xwa2_update_text_status: { result: 'SUCCESS' } } }))
 
 		await sock.updateProfileStatus('Listening to music')
 
-		expect(query).toHaveBeenCalledTimes(1)
+		expect(query).toHaveBeenCalledTimes(2)
 		const iq = query.mock.calls[0]![0]
 		expect(iq.tag).toBe('iq')
 		expect(iq.attrs).toEqual({
@@ -80,6 +80,14 @@ describe('updateProfileStatus', () => {
 				}
 			}
 		})
+
+		// second write is the pre-rebase legacy About stanza, exact shape
+		const legacy = query.mock.calls[1]![0]
+		expect(legacy.tag).toBe('iq')
+		expect(legacy.attrs).toEqual({ to: S_WHATSAPP_NET, type: 'set', xmlns: 'status' })
+		const statusNode = getBinaryNodeChild(legacy, 'status')
+		expect(statusNode?.attrs).toEqual({})
+		expect((statusNode?.content as Buffer).toString('utf-8')).toBe('Listening to music')
 	})
 
 	it('clears About with null text and ephemeral_duration_sec 0', async () => {
@@ -96,11 +104,17 @@ describe('updateProfileStatus', () => {
 				}
 			}
 		})
+
+		// clearing dual-writes an empty legacy status too
+		expect(query).toHaveBeenCalledTimes(2)
+		const statusNode = getBinaryNodeChild(query.mock.calls[1]![0], 'status')
+		expect((statusNode?.content as Buffer).toString('utf-8')).toBe('')
 	})
 
-	it('throws Boom when xwa2_update_text_status returns FAILURE or GraphQL errors', async () => {
+	it('throws Boom when xwa2_update_text_status returns FAILURE or GraphQL errors, without a legacy write', async () => {
 		query.mockResolvedValueOnce(makeMexResult({ data: { xwa2_update_text_status: { result: 'FAILURE' } } }))
 		await expect(sock.updateProfileStatus('Hello')).rejects.toMatchObject({ output: { statusCode: 400 } })
+		expect(query).toHaveBeenCalledTimes(1)
 
 		query.mockResolvedValueOnce(
 			makeMexResult({
@@ -108,5 +122,24 @@ describe('updateProfileStatus', () => {
 			})
 		)
 		await expect(sock.updateProfileStatus('Hello')).rejects.toMatchObject({ output: { statusCode: 400 } })
+		expect(query).toHaveBeenCalledTimes(2)
+	})
+
+	it('falls through to legacy-only when MEX is gated (403)', async () => {
+		query
+			.mockResolvedValueOnce(
+				makeMexResult({
+					errors: [{ message: 'not eligible for text status', extensions: { error_code: 403 } }]
+				})
+			)
+			.mockResolvedValueOnce({ tag: 'iq', attrs: { type: 'result' } })
+
+		await sock.updateProfileStatus('Hello')
+
+		expect(query).toHaveBeenCalledTimes(2)
+		const legacy = query.mock.calls[1]![0]
+		expect(legacy.attrs).toEqual({ to: S_WHATSAPP_NET, type: 'set', xmlns: 'status' })
+		const statusNode = getBinaryNodeChild(legacy, 'status')
+		expect((statusNode?.content as Buffer).toString('utf-8')).toBe('Hello')
 	})
 })

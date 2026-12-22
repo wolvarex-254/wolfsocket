@@ -59,7 +59,7 @@ import { registerNewsletterMediaHandle } from './newsletter-media'
 import { shouldIncludeReportingToken } from './reporting-utils'
 import { markdownToAIRichResponse } from './rich-response'
 import { prepareStickerPackMessage } from './sticker-pack'
-import { canCarryStickerSound, readStickerSound, wrapSoundSticker } from './sticker-sound'
+import { canCarryStickerSound, readSoundSticker, readStickerSound, wrapSoundSticker } from './sticker-sound'
 
 import type { WolfNativeFlowButton, WolfWolfNativeFlowButtonShorthand } from '../Types/Message'
 
@@ -610,7 +610,11 @@ export const prepareNativeFlowButtons = (
 			}
 			return button as proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton
 		}),
-		messageParamsJson: JSON.stringify(messageParamsJson)
+		// an empty '{}' reads as custom params downstream and blocks the
+		// cta_copy -> limited_time_offer adaptation, so omit it entirely
+		...(Object.keys(messageParamsJson).length
+			? { messageParamsJson: JSON.stringify(messageParamsJson) }
+			: {})
 	}
 }
 
@@ -1085,9 +1089,17 @@ export const generateWAMessageContent = async (
 			throw new Boom('Stickers with sound cannot be sent to channels, statuses or bots', { statusCode: 400 })
 		}
 
-		const { audio, ...soundInfo } = await readStickerSound(sound, options.options)
+		// validate both halves before either uploads: a non-WebP sticker or an
+		// over-limit sound must fail without leaving an orphan upload behind
+		const [{ sticker: stickerBuffer, width, height }, { audio, ...soundInfo }] = await Promise.all([
+			readSoundSticker(sticker.sticker, options.options),
+			readStickerSound(sound, options.options, options.logger)
+		])
 		const [prepared, { audioMessage }] = await Promise.all([
-			prepareWAMessageMedia(sticker, options),
+			prepareWAMessageMedia(
+				{ ...sticker, sticker: stickerBuffer, width: sticker.width ?? width, height: sticker.height ?? height },
+				options
+			),
 			prepareWAMessageMedia({ audio, ...soundInfo }, options)
 		])
 		prepared.stickerMessage!.audioMessage = audioMessage

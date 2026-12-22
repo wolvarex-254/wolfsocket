@@ -68,7 +68,9 @@ describe('prepareNativeFlowButtons', () => {
 		expect(JSON.parse(buttons![4]!.buttonParamsJson!).sections[0].rows[0].title).toBe('a')
 		// raw rows pass through untouched
 		expect(buttons![5]).toEqual({ name: 'custom_flow', buttonParamsJson: '{"x":1}' })
-		expect(messageParamsJson).toBe('{}')
+		// no offer/bottom-sheet extras: messageParamsJson is omitted, not '{}',
+		// so it cannot read as custom params and block cta_copy adaptation
+		expect(messageParamsJson).toBeUndefined()
 	})
 
 	it('adds offer + bottom-sheet extras', () => {
@@ -185,7 +187,7 @@ describe('generateWAMessageContent with nativeFlow', () => {
 		expect(im!.body?.text).toBe('body text')
 		expect(im!.footer?.text).toBe('foot')
 		expect(im!.nativeFlowMessage?.buttons?.[0]?.name).toBe('quick_reply')
-		expect(im!.nativeFlowMessage?.messageParamsJson).toBe('{}')
+		expect(im!.nativeFlowMessage?.messageParamsJson).toBeUndefined()
 		// wire round-trip: the proto really carries it
 		const dec = wireRoundTrip(m)
 		expect(dec.interactiveMessage?.nativeFlowMessage?.buttons?.length).toBe(1)

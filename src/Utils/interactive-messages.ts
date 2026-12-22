@@ -403,21 +403,73 @@ const parseCopyButtonParams = (
 	}
 }
 
+/** The `limited_time_offer` object on `messageParamsJson`, when the caller already set one */
+const parseLimitedTimeOffer = (
+	paramsJson: string | null | undefined
+): { copy_code?: unknown } | undefined => {
+	try {
+		const parsed = JSON.parse(paramsJson ?? '') as { limited_time_offer?: unknown } | null
+		if (parsed?.limited_time_offer && typeof parsed.limited_time_offer === 'object') {
+			return parsed.limited_time_offer as { copy_code?: unknown }
+		}
+	} catch {
+		// malformed params are the caller's; they are preserved untouched below
+	}
+
+	return undefined
+}
+
+/** Whether `messageParamsJson` carries caller params beyond an empty object */
+const hasCustomMessageParams = (paramsJson: string | null | undefined): boolean => {
+	if (!paramsJson) {
+		return false
+	}
+
+	try {
+		const parsed = JSON.parse(paramsJson) as unknown
+		return !(parsed && typeof parsed === 'object' && !Array.isArray(parsed) && !Object.keys(parsed).length)
+	} catch {
+		return true
+	}
+}
+
 /**
  * Converts a text-only `interactiveMessage` carrying a `cta_copy` button into a `limited_time_offer`
  * copy card on `messageParamsJson` (removing `cta_copy` from `buttons`).
  *
  * On Android (`2.26.48.75`), `LimitedTimeOfferView` renders a native inset copy card on text-only
  * `interactiveMessage` without triggering the `cta_copy` 1:1 non-enterprise drop check, and tapping
- * the card copies `copy_code` directly to the clipboard. Returns `undefined` when header media or
- * custom `messageParamsJson` is already present, or when `copy_code` cannot be read.
+ * the card copies `copy_code` directly to the clipboard. Live checks (2026-12-22) still saw no card
+ * render from a consumer sender in any variant, so the card may additionally be commerce-gated on
+ * the sender; this conversion only guarantees the payload shape, not that phones display it.
+ *
+ * A message whose `messageParamsJson` already carries `limited_time_offer` is returned unwrapped
+ * with the explicit params preserved byte-for-byte and any `cta_copy` button duplicating the offer's
+ * `copy_code` removed — wrapping it in `documentWithCaptionMessage` (the fallback for unconvertible
+ * `cta_copy`) would bury the offer card the caller asked for. Returns `undefined` when header media
+ * or other custom `messageParamsJson` is present, or when `copy_code` cannot be read.
  */
 const toCopyOfferMessage = (
 	message: proto.Message.IInteractiveMessage
 ): proto.Message.IInteractiveMessage | undefined => {
 	const { header, nativeFlowMessage } = message
 	const buttons = nativeFlowMessage?.buttons ?? []
-	if (hasHeaderMedia(header) || nativeFlowMessage?.messageParamsJson) {
+	const offer = parseLimitedTimeOffer(nativeFlowMessage?.messageParamsJson)
+	if (offer) {
+		const offerCode = typeof offer.copy_code === 'string' && offer.copy_code ? offer.copy_code : undefined
+		const remainingButtons = offerCode
+			? buttons.filter(
+					button =>
+						button.name !== COPY_NATIVE_FLOW ||
+						parseCopyButtonParams(button.buttonParamsJson)?.copyCode !== offerCode
+				)
+			: buttons
+		return remainingButtons.length === buttons.length
+			? message
+			: { ...message, nativeFlowMessage: { ...nativeFlowMessage, buttons: remainingButtons } }
+	}
+
+	if (hasHeaderMedia(header) || hasCustomMessageParams(nativeFlowMessage?.messageParamsJson)) {
 		return undefined
 	}
 
@@ -460,9 +512,10 @@ const toCopyOfferMessage = (
  *
  * Sending each device the form it renders resolves both sides under the same `<biz><native_flow v="9" name="mixed"/>`
  * stanza (accepted for both normal and Business accounts):
- * - Primary phones (`device === 0`): text-only `cta_copy` becomes a `limited_time_offer` copy card (zero media,
- *   renders and copies natively on consumer Android, Business Android and iPhone); `cta_copy` with header media
- *   wraps in `documentWithCaptionMessage`.
+ * - Primary phones (`device === 0`): text-only `cta_copy` becomes a `limited_time_offer` copy card (zero media);
+ *   a message already carrying `limited_time_offer` stays unwrapped with any duplicate same-code `cta_copy`
+ *   removed. Whether the card renders may still depend on sender-side commerce gating (see
+ *   {@link toCopyOfferMessage}); `cta_copy` with header media wraps in `documentWithCaptionMessage`.
  * - Linked devices (`device > 0`, e.g. WhatsApp Web): keep the unwrapped `interactiveMessage` with `cta_copy`.
  * - Carousels, non-copy interactive messages, already-wrapped messages, and messages created with
  *   `copyButtonFormat: 'interactive'` or `'offer'` are returned untouched.

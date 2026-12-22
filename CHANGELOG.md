@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.1.5 (2026-12-22) — offer adaptation, sticker-sound validation, About dual-write
+
+Live variant checks on 2026-12-22 drove all three fixes.
+
+- **Explicit `limited_time_offer` no longer buried by adaptation.** A
+  double-spec message (`cta_copy` button plus `limited_time_offer` in
+  `messageParamsJson`) was wrapped in `documentWithCaptionMessage` for
+  phones because conversion refused any custom params. It now goes out
+  unwrapped, explicit params preserved, with the duplicate same-code
+  `cta_copy` removed. The native-flow alias builder
+  (`prepareNativeFlowButtons`) also no longer emits an empty
+  `messageParamsJson: '{}'`, which read as custom params and blocked the
+  `cta_copy` → offer adaptation. Honest caveat: no variant rendered an
+  offer card on the receiving phone from a consumer sender (cta_copy-only,
+  offer-only and double-spec all checked), so card display may be
+  commerce-gated on the sender; this fix corrects the payload handling,
+  it does not promise the card renders.
+- **Sticker-with-sound validates the sticker is really WebP.** A static
+  PNG labelled WebP was the original sound-sticker failure: it uploads
+  fine and arrives broken with no speaker badge, while the same sound on
+  a proper WebP (static or animated) plays. `{ sticker, sound }` now
+  checks the RIFF/WEBP magic for buffer, stream and URL inputs and throws
+  a Boom 400 naming the actual format (PNG/JPEG/…) with conversion
+  guidance, before anything uploads. Width/height are filled from the
+  WebP header (VP8X/VP8L/VP8) when unset, and the sound carries a
+  best-effort waveform like a voice note. Existing sound limits
+  (Ogg Opus or MP4/M4A, 1 MB, 30 s) unchanged.
+- **`updateProfileStatus` dual-writes About.** MEX
+  `xwa2_update_text_status` alone landed in the text-status store while
+  the legacy store phones show as About stayed untouched, so About never
+  visibly changed. It now also sends the pre-rebase legacy
+  `xmlns="status"` IQ after MEX success. A gating-type MEX failure
+  (403 / not eligible / not authorized) falls through to legacy-only;
+  other MEX failures still throw without a legacy write. New
+  `fetchTextStatus(...jids)` reads the MEX text-status store over USync
+  (`text_status` protocol, also exported as `USyncTextStatusProtocol` /
+  `withTextStatusProtocol()`); `fetchStatus` still reads legacy About.
+
 ## 1.1.4 (2026-12-22) — group status media envelope fix
 
 - **Media group statuses sent without `<enc mediatype>` — fixed.**

@@ -431,6 +431,24 @@ export const makeChatsSocket = (config: SocketConfig) => {
 		}
 	}
 
+	/**
+	 * Read the MEX text-status store for the given JIDs (USync `text_status`).
+	 * Distinct from {@link fetchStatus}, which reads the legacy About store;
+	 * each list entry carries the parsed value under `text_status`.
+	 */
+	const fetchTextStatus = async (...jids: string[]) => {
+		const usyncQuery = new USyncQuery().withTextStatusProtocol()
+
+		for (const jid of jids) {
+			usyncQuery.withUser(new USyncUser().withId(jid))
+		}
+
+		const result = await sock.executeUSyncQuery(usyncQuery)
+		if (result) {
+			return result.list
+		}
+	}
+
 	const fetchDisappearingDuration = async (...jids: string[]) => {
 		const usyncQuery = new USyncQuery().withDisappearingModeProtocol()
 
@@ -508,25 +526,83 @@ export const makeChatsSocket = (config: SocketConfig) => {
 		})
 	}
 
-	/** update the profile status (About) for yourself */
+	/**
+	 * The legacy About write: the exact stanza wolfsocket sent before the 7.3.0
+	 * rebase replaced it with MEX-only. Phones still read About from this
+	 * store, so it is not optional (see {@link updateProfileStatus}).
+	 */
+	const updateLegacyProfileStatus = async (status: string) => {
+		await query({
+			tag: 'iq',
+			attrs: {
+				to: S_WHATSAPP_NET,
+				type: 'set',
+				xmlns: 'status'
+			},
+			content: [
+				{
+					tag: 'status',
+					attrs: {},
+					content: Buffer.from(status, 'utf-8')
+				}
+			]
+		})
+	}
+
+	/** Whether a MEX failure looks like feature gating rather than a bad request */
+	const isTextStatusGatingError = (error: unknown): boolean => {
+		const boom = error as { output?: { statusCode?: number }; message?: string }
+		return (
+			boom?.output?.statusCode === 403 ||
+			/not (authorized|eligible|allowed)|forbidden|gating/i.test(boom?.message ?? '')
+		)
+	}
+
+	/**
+	 * Update the profile status (About) for yourself.
+	 *
+	 * Dual-write: MEX `xwa2_update_text_status` first, then the legacy
+	 * `xmlns="status"` IQ. Live checks (2026-12-22) showed the MEX write lands
+	 * in the text-status store (readable via {@link fetchTextStatus}) while
+	 * the legacy store phones display as About stays untouched, so MEX alone
+	 * changes nothing visibly. If the legacy write fails after MEX succeeded
+	 * the error propagates — retrying is safe, both writes are idempotent.
+	 *
+	 * A gating-type MEX failure (403 / not eligible / not authorized) falls
+	 * through to the legacy write alone: an account without the text-status
+	 * feature should still get its About updated, which is all pre-rebase
+	 * wolfsocket ever did. Any other MEX failure throws without writing
+	 * legacy, so a real error (bad text, server fault) is not masked by a
+	 * half-applied update.
+	 */
 	const updateProfileStatus = async (status: string) => {
 		const text = status === '' ? null : status
 		const ephemeralDurationSec = text === null ? 0 : TEXT_STATUS_DURATION_INFINITE
-		const result = await executeWMexQuery<{ result?: string }>(
-			{
-				input: {
-					text,
-					ephemeral_duration_sec: ephemeralDurationSec
-				}
-			},
-			UPDATE_TEXT_STATUS_QUERY_ID,
-			'xwa2_update_text_status',
-			query,
-			generateMessageTag
-		)
-		if (result?.result !== 'SUCCESS') {
-			throw new Boom('Failed to update profile status', { statusCode: 400, data: result })
+		try {
+			const result = await executeWMexQuery<{ result?: string }>(
+				{
+					input: {
+						text,
+						ephemeral_duration_sec: ephemeralDurationSec
+					}
+				},
+				UPDATE_TEXT_STATUS_QUERY_ID,
+				'xwa2_update_text_status',
+				query,
+				generateMessageTag
+			)
+			if (result?.result !== 'SUCCESS') {
+				throw new Boom('Failed to update profile status', { statusCode: 400, data: result })
+			}
+		} catch (error) {
+			if (!isTextStatusGatingError(error)) {
+				throw error
+			}
+
+			logger.warn({ err: error }, 'text status MEX gated; updating legacy About only')
 		}
+
+		await updateLegacyProfileStatus(status)
 	}
 
 	const updateProfileName = async (name: string) => {
@@ -1961,6 +2037,7 @@ export const makeChatsSocket = (config: SocketConfig) => {
 		profilePictureUrl,
 		fetchBlocklist,
 		fetchStatus,
+		fetchTextStatus,
 		fetchDisappearingDuration,
 		updateProfilePicture,
 		removeProfilePicture,

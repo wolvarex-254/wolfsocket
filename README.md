@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.4**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.5**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 
@@ -401,6 +401,22 @@ await sock.sendMessage(jid, {
 ```
 
 These fields do not convert a WebP file into WhatsApp's signed premium `application/was` sticker format.
+
+### Stickers with sound
+
+```js
+await sock.sendMessage(jid, { sticker: webpBuffer, sound: opusBuffer })
+```
+
+The sticker must be a real WebP (static or animated both work) and the sound Ogg Opus or MP4/M4A, at most 1 MB and 30 seconds. A PNG/JPEG sticker is rejected with a 400 before upload — WhatsApp only renders WebP stickers, so a renamed PNG would arrive broken with no sound. Dimensions are read from the WebP header when not set. Not available in channels, statuses or bot chats.
+
+### Copy-code offer cards
+
+A text-only `cta_copy` button is adapted per device: phones get a `limited_time_offer` copy card, linked devices keep the `cta_copy` button. A message that already carries `limited_time_offer` (for example via `limitedTimeOffer`) is sent unwrapped with any duplicate same-code `cta_copy` removed. Note that live checks from a consumer (non-business) sender saw no offer card render on the receiving phone in any variant, so card display may be commerce-gated on the sender — the payload is shaped correctly, but do not rely on the card appearing for consumer accounts.
+
+### Profile About
+
+`sock.updateProfileStatus(text)` dual-writes: MEX `xwa2_update_text_status` plus the legacy `xmlns="status"` IQ, because phones still read About from the legacy store while MEX writes a separate text-status store. `sock.fetchStatus(jid)` reads the legacy About; `sock.fetchTextStatus(jid)` reads the MEX text-status store.
 
 ## Differences from upstream Baileys
 

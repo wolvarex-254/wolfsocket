@@ -545,6 +545,53 @@ describe('copy button', () => {
 		expect(patchInteractiveMessageForDevice(asInteractive, linkedJid)).toBe(asInteractive)
 	})
 
+	it('keeps an explicit limited_time_offer unwrapped on phones and drops the duplicate same-code cta_copy', async () => {
+		// double-spec: cta_copy button AND limited_time_offer for the same code,
+		// plus a caller param that must survive byte-for-byte
+		const msg = await generate({
+			interactive: {
+				body: 'Promo',
+				nativeFlow: {
+					buttons: [copy, { type: 'cta_url', text: 'Open', url: 'https://example.com' }],
+					limitedTimeOffer: { text: 'Flash Deal', copyCode: 'SAVE10', expirationTime: 1800000000000 },
+					messageParamsJson: JSON.stringify({ countdown: { ends: 1800000000000 } })
+				}
+			}
+		})
+		const explicitParams = msg.interactiveMessage?.nativeFlowMessage?.messageParamsJson
+
+		const forPhone = patchInteractiveMessageForDevice(msg, phoneJid)
+		expect(forPhone.documentWithCaptionMessage).toBeUndefined()
+		expect(forPhone.interactiveMessage?.nativeFlowMessage?.messageParamsJson).toBe(explicitParams)
+		expect(params(explicitParams)).toEqual({
+			countdown: { ends: 1800000000000 },
+			limited_time_offer: { text: 'Flash Deal', url: '', copy_code: 'SAVE10', expiration_time: 1800000000000 }
+		})
+		// duplicate cta_copy gone, the unrelated cta_url stays
+		expect(forPhone.interactiveMessage?.nativeFlowMessage?.buttons?.map(b => b.name)).toEqual(['cta_url'])
+		// the canonical copy is not mutated for other devices
+		expect(msg.interactiveMessage?.nativeFlowMessage?.buttons?.map(b => b.name)).toEqual(['cta_copy', 'cta_url'])
+
+		// a cta_copy for a different code is not a duplicate and stays
+		const otherCode = await generate({
+			interactive: {
+				body: 'Promo',
+				nativeFlow: {
+					buttons: [copy],
+					limitedTimeOffer: { text: 'Flash Deal', copyCode: 'OTHER10' }
+				}
+			}
+		})
+		const otherForPhone = patchInteractiveMessageForDevice(otherCode, phoneJid)
+		expect(otherForPhone.documentWithCaptionMessage).toBeUndefined()
+		expect(otherForPhone.interactiveMessage?.nativeFlowMessage?.buttons?.map(b => b.name)).toEqual(['cta_copy'])
+		expect(params(otherForPhone.interactiveMessage?.nativeFlowMessage?.messageParamsJson).limited_time_offer).toEqual({
+			text: 'Flash Deal',
+			url: '',
+			copy_code: 'OTHER10'
+		})
+	})
+
 	it('adapts limitedTimeOffer for linked devices cleanly without mutating the phone copy', async () => {
 		const phoneJid = '5511999999999@s.whatsapp.net'
 		const linkedJid = '5511999999999:50@s.whatsapp.net'
