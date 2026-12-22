@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.7 (2026-12-22) — Meta AI group helpers
+
+Community-proven shape, live-checked 2026-12-22: adding Meta AI to a
+group is an ordinary participant add of its bot identity
+`867051314767696@bot` — '200' on a fresh group and on a group it had
+been removed from, '409' while it was already a member.
+
+- **`addMetaAIToGroup(jid)` / `removeMetaAIFromGroup(jid)`.** Typed
+  wrappers over `groupParticipantsUpdate` for the bot participant.
+  Add returns `{ status, added, alreadyMember }` ('200' / '409'),
+  remove returns `{ status, removed }`; other statuses (e.g. '403'
+  account/region gating, '401' not admin) come back as values, not
+  throws. A non-`@g.us` jid throws a Boom 400 before anything is sent.
+- **`isMetaAIInGroup(jid)`.** The group-info IQ omits the `@bot`
+  participant from its participant children — live, a 3-member group
+  with Meta AI listed 2 participants with `size` 3 — so
+  `groupMetadata().participants` never contains it. This checks for a
+  listed bot identity (including a LID carrying the bot's phone
+  number) or `size` exceeding the listed count. That size check is a
+  heuristic; `alreadyMember` from `addMetaAIToGroup()` is definitive.
+- **`META_AI_BOT_JID` exported** (`867051314767696@bot`, the group
+  participant identity), beside `META_AI_JID` (`13135550002@c.us`, the
+  phone-number identity for 1:1 chats and mentions). Both documented.
+
 ## 1.1.6 (2026-12-22) — newsletter fetch, live updates, server_id preservation
 
 Live channel checks on 2026-12-22 (owner channel, post ack

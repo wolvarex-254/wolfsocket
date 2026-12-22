@@ -9,6 +9,24 @@ export type GroupParticipant = Contact & {
 
 export type ParticipantAction = 'add' | 'remove' | 'promote' | 'demote' | 'modify'
 
+/** Result of `addMetaAIToGroup()`. `status` is the raw per-participant server code. */
+export interface MetaAIGroupAddResult {
+	/** raw server status, e.g. '200' added, '409' already a member, '403' refused, '401' not admin */
+	status: string
+	/** true when this call added Meta AI (status '200') */
+	added: boolean
+	/** true when Meta AI was already in the group (status '409') */
+	alreadyMember: boolean
+}
+
+/** Result of `removeMetaAIFromGroup()`. `status` is the raw per-participant server code. */
+export interface MetaAIGroupRemoveResult {
+	/** raw server status, e.g. '200' removed, '401' not admin */
+	status: string
+	/** true when this call removed Meta AI (status '200') */
+	removed: boolean
+}
+
 /**
  * Who may send the recent message history to new members.
  * `all_member_share_toggle_on` is a server value WA Web parses but does not set itself.

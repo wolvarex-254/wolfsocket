@@ -6,6 +6,8 @@ import type {
 	GroupMemberShareHistoryMode,
 	GroupMetadata,
 	GroupParticipant,
+	MetaAIGroupAddResult,
+	MetaAIGroupRemoveResult,
 	ParticipantAction,
 	SocketConfig,
 	WAMessageKey
@@ -17,10 +19,13 @@ import {
 	getBinaryNodeChild,
 	getBinaryNodeChildren,
 	getBinaryNodeChildString,
+	isJidGroup,
 	isLidUser,
 	isPnUser,
+	jidDecode,
 	jidEncode,
-	jidNormalizedUser
+	jidNormalizedUser,
+	META_AI_BOT_JID
 } from '../WABinary'
 import { makeChatsSocket } from './chats'
 import { executeWMexQuery } from './mex'
@@ -85,6 +90,85 @@ export const makeGroupsSocket = (config: SocketConfig) => {
 		sock.ev.emit('groups.update', Object.values(data))
 
 		return data
+	}
+
+	const groupParticipantsUpdate = async (jid: string, participants: string[], action: ParticipantAction) => {
+		const result = await groupQuery(jid, 'set', [
+			{
+				tag: action,
+				attrs: {},
+				content: participants.map(jid => ({
+					tag: 'participant',
+					attrs: { jid }
+				}))
+			}
+		])
+		const node = getBinaryNodeChild(result, action)
+		const participantsAffected = getBinaryNodeChildren(node, 'participant')
+		// in LID groups `jid` is the participant's LID; WASmaxInGroupsPhoneNumberMixin reads the
+		// PN from `phone_number` on every add/remove/promote/demote result
+		return participantsAffected.map(p => {
+			return {
+				status: p.attrs.error || '200',
+				jid: p.attrs.jid,
+				...(p.attrs.phone_number ? { phoneNumber: p.attrs.phone_number } : {}),
+				content: p
+			}
+		})
+	}
+
+	const assertGroupJid = (jid: string) => {
+		if (!isJidGroup(jid)) {
+			throw new Boom(`Meta AI group helpers need a group jid (@g.us), got: ${jid}`, { statusCode: 400 })
+		}
+	}
+
+	/**
+	 * Adds Meta AI (`META_AI_BOT_JID`) to a group as a participant, the same
+	 * way the phone's group-info "Add Meta AI" does. The linked account
+	 * generally needs to be a group admin. Availability is account/region
+	 * gated by WhatsApp; a refusal comes back as a non-'200' status rather
+	 * than a throw. Live-proven 2026-12-22: '200' on add, '409' when Meta AI
+	 * was already a member.
+	 */
+	const addMetaAIToGroup = async (jid: string): Promise<MetaAIGroupAddResult> => {
+		assertGroupJid(jid)
+		const [result] = await groupParticipantsUpdate(jid, [META_AI_BOT_JID], 'add')
+		const status = result?.status ?? ''
+		return { status, added: status === '200', alreadyMember: status === '409' }
+	}
+
+	/** Removes Meta AI from a group. Generally needs group admin. */
+	const removeMetaAIFromGroup = async (jid: string): Promise<MetaAIGroupRemoveResult> => {
+		assertGroupJid(jid)
+		const [result] = await groupParticipantsUpdate(jid, [META_AI_BOT_JID], 'remove')
+		const status = result?.status ?? ''
+		return { status, removed: status === '200' }
+	}
+
+	/**
+	 * Whether Meta AI is in the group. Heuristic, because the group-info IQ
+	 * omits the `@bot` participant from its participant children (live:
+	 * size 3, 2 listed) — so `groupMetadata().participants` never contains
+	 * it. Returns true when a listed participant matches the bot identity
+	 * (directly, or a LID whose phone number is the bot's), or when the
+	 * server-reported `size` exceeds the listed participant count. The
+	 * size check can false-positive if WhatsApp ever hides a different
+	 * participant the same way; for certainty, `addMetaAIToGroup()`'s
+	 * '409' alreadyMember is the server's own answer.
+	 */
+	const isMetaAIInGroup = async (jid: string): Promise<boolean> => {
+		assertGroupJid(jid)
+		const metadata = await groupMetadata(jid)
+		const botUser = jidDecode(META_AI_BOT_JID)?.user
+		const listed = metadata.participants.some(
+			p => p.id === META_AI_BOT_JID || (botUser !== undefined && jidDecode(p.phoneNumber)?.user === botUser)
+		)
+		if (listed) {
+			return true
+		}
+
+		return metadata.size !== undefined && metadata.size > metadata.participants.length
 	}
 
 	sock.ws.on('CB:ib,,dirty', async (node: BinaryNode) => {
@@ -179,30 +263,10 @@ export const makeGroupsSocket = (config: SocketConfig) => {
 				return { status: p.attrs.error || '200', jid: p.attrs.jid }
 			})
 		},
-		groupParticipantsUpdate: async (jid: string, participants: string[], action: ParticipantAction) => {
-			const result = await groupQuery(jid, 'set', [
-				{
-					tag: action,
-					attrs: {},
-					content: participants.map(jid => ({
-						tag: 'participant',
-						attrs: { jid }
-					}))
-				}
-			])
-			const node = getBinaryNodeChild(result, action)
-			const participantsAffected = getBinaryNodeChildren(node, 'participant')
-			// in LID groups `jid` is the participant's LID; WASmaxInGroupsPhoneNumberMixin reads the
-			// PN from `phone_number` on every add/remove/promote/demote result
-			return participantsAffected.map(p => {
-				return {
-					status: p.attrs.error || '200',
-					jid: p.attrs.jid,
-					...(p.attrs.phone_number ? { phoneNumber: p.attrs.phone_number } : {}),
-					content: p
-				}
-			})
-		},
+		groupParticipantsUpdate,
+		addMetaAIToGroup,
+		removeMetaAIFromGroup,
+		isMetaAIInGroup,
 		groupUpdateDescription: async (jid: string, description?: string) => {
 			const metadata = await groupMetadata(jid)
 			const prev = metadata.descId ?? null

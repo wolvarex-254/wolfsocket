@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.6**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.7**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 
@@ -386,6 +386,22 @@ await sock.sendGroupStatus(groupJid, { sticker: stickerBuffer })
 
 Returns a `Promise<WAMessage>` containing the sent message key.
 
+## Meta AI in groups
+
+Meta AI can join a group as a participant under its bot identity, `867051314767696@bot` (exported as `META_AI_BOT_JID`; `META_AI_JID` is its phone-number identity for 1:1 chats and mentions). The linked account generally needs to be a group admin, and availability is account/region gated by WhatsApp.
+
+```js
+const { status, added, alreadyMember } = await sock.addMetaAIToGroup(groupJid)
+// status '200' + added, '409' + alreadyMember, anything else is a refusal
+// ('403' gated/refused, '401' not admin) — refusals return, they do not throw
+
+const { removed } = await sock.removeMetaAIFromGroup(groupJid)
+
+const present = await sock.isMetaAIInGroup(groupJid)
+```
+
+One quirk to know: the group-info IQ **omits the `@bot` participant** from its participant list, so Meta AI never appears in `groupMetadata().participants` — only the server-reported `size` counts it (live: size 3, 2 listed). `isMetaAIInGroup()` works around that (listed bot identity, or `size` greater than the listed count), which makes it a heuristic; `addMetaAIToGroup()` returning `alreadyMember` is the server's own definitive answer.
+
 ## Enhanced sticker fields
 
 The regular message API supports additional sticker properties represented by the current WhatsApp protobuf:
@@ -424,6 +440,7 @@ A text-only `cta_copy` button is adapted per device: phones get a `limited_time_
 - App-state patches that work with the phone's sync key: `archiveChat()`, `chatModify()` (mute, clear, delete, pin), `pinMessage()` / `unpinMessage()` with the 24h / 7d / 30d durations, and `makeSyncKeyAutoResolver()` which asks the phone for a missing sync key once on connect. Blocked collections re-sync when the key arrives.
 - Chat themes and wallpapers: `setGroupColorScheme()`, `setGroupWallpaper()`, `resetGroupWallpaper()`, `clearChatTheme()` and the DM equivalents.
 - Adds `sock.sendGroupStatus()` for text and media group-status updates.
+- Meta AI group membership: `addMetaAIToGroup()`, `removeMetaAIFromGroup()`, `isMetaAIInGroup()` and the `META_AI_BOT_JID` constant.
 - Adds Markdown-to-native-table parsing through the `markdownTable` message property.
 - Adds `sock.sendArticleCard()` for external-ad reply article cards.
 - Exports `parseMarkdownTables()` and `markdownToAIRichResponse()`.
