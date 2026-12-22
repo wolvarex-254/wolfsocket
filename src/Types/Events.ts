@@ -16,6 +16,7 @@ import type {
 import type { Label } from './Label'
 import type { LabelAssociation } from './LabelAssociation'
 import type { MessageUpsertType, MessageUserReceiptUpdate, WAMessage, WAMessageKey, WAMessageUpdate } from './Message'
+import type { NewsletterLiveUpdate } from './Newsletter'
 import type { ConnectionState, NewChatMessageCapInfo } from './State'
 
 export type BusinessEventMap = {
@@ -123,10 +124,25 @@ export type BaileysEventMap = BusinessEventMap & {
 	/** Newsletter-related events */
 	'newsletter.reaction': {
 		id: string
+		/**
+		 * @deprecated mislabelled since upstream: this is the notification's
+		 * `message_id` attr, not the post's server_id. Use `message_id`.
+		 * Kept as an alias so existing consumers do not break silently.
+		 */
 		server_id: string
+		/** the notification's `message_id` attr */
+		message_id: string
 		reaction: { code?: string; count?: number; removed?: boolean }
 	}
-	'newsletter.view': { id: string; server_id: string; count: number }
+	'newsletter.view': {
+		id: string
+		/** @deprecated see 'newsletter.reaction' — use `message_id` */
+		server_id: string
+		message_id: string
+		count: number
+	}
+	/** view/reaction counter updates for channel posts (subscribeNewsletterUpdates) */
+	'newsletter.live-update': NewsletterLiveUpdate
 	'newsletter-participants.update': { id: string; author: string; user: string; new_role: string; action: string }
 	'newsletter-settings.update': { id: string; update: any }
 	/** wolfsocket: a channel status posted by a channel admin — top-level <status> stanza */

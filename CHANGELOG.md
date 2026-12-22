@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.6 (2026-12-22) — newsletter fetch, live updates, server_id preservation
+
+Live channel checks on 2026-12-22 (owner channel, post ack
+`server_id="104"`, reaction with that id accepted) drove this release.
+
+- **`newsletterFetchMessages` actually fetches messages now.**
+  Behavior change: it previously sent the `<message_updates>`
+  view/reaction counters query (an upstream Baileys misnomer — it never
+  fetched posts, returned the raw IQ node, and timed out live without a
+  cursor). It now sends the whatsmeow-shaped
+  `<messages type="jid" jid count before?>` IQ to the server and
+  returns `{ messages, raw }` with parsed records (`serverId`, `id`,
+  `type`, `messageTimestamp`, `views`, `reactions`, decoded `message`
+  proto). The third argument was a `since` timestamp; it is now the
+  `before` server-id cursor for paging older posts. The counters query
+  moved to **`newsletterFetchMessageUpdates(jid, count, since?, after?)`**,
+  which omits zero cursors (`since="0"` left the query unanswered live)
+  and returns the same parsed shape.
+- **`newsletter.live-update` event.** The `<live_updates>`
+  notification pushed after `subscribeNewsletterUpdates()` was dropped
+  with an "Unknown newsletter notification child" warning. It now emits
+  `newsletter.live-update` with `{ id, messages }` parsed records.
+- **Channel post echo keeps `key.server_id`.** The notification
+  `<message>` echo built the upsert key from `message_id` and dropped
+  `server_id`, the id reactions/deletes route by. It is now preserved
+  on the key.
+- **`newsletter.reaction` / `newsletter.view` gain `message_id`.**
+  Their `server_id` field was mislabelled since upstream: it carries
+  the notification's `message_id` attr, not the post's server id. It
+  stays as a deprecated alias (same value) so consumers do not break
+  silently; new code should read `message_id`.
+
 ## 1.1.5 (2026-12-22) — offer adaptation, sticker-sound validation, About dual-write
 
 Live variant checks on 2026-12-22 drove all three fixes.

@@ -73,6 +73,7 @@ import {
 } from '../Utils/group-history'
 import { getBizNodeForMessage } from '../Utils/interactive-messages'
 import { decodeChannelStatus } from './channelStatus.js'
+import { parseNewsletterMessageRecords } from './newsletterMessages'
 import { makeLockManager } from '../Utils/lock-manager'
 import { makeKeyedMutex } from '../Utils/make-mutex'
 import type { RetryReason } from '../Utils/message-retry-manager'
@@ -1166,9 +1167,12 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 
 			switch (child.tag) {
 				case 'reaction': {
+					// the notification carries message_id, not the post's
+					// server_id; server_id stays as a deprecated alias
 					const reactionUpdate = {
 						id: from,
 						server_id: child.attrs.message_id!,
+						message_id: child.attrs.message_id!,
 						reaction: {
 							code: getBinaryNodeChildString(child, 'reaction'),
 							count: 1
@@ -1182,9 +1186,20 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 					const viewUpdate = {
 						id: from,
 						server_id: child.attrs.message_id!,
+						message_id: child.attrs.message_id!,
 						count: parseInt(child.content?.toString() || '0', 10)
 					}
 					ev.emit('newsletter.view', viewUpdate)
+					break
+				}
+
+				case 'live_updates': {
+					// counter updates for posts, pushed after
+					// subscribeNewsletterUpdates; same record shape as fetch
+					ev.emit('newsletter.live-update', {
+						id: from,
+						messages: parseNewsletterMessageRecords(child)
+					})
 					break
 				}
 
@@ -1232,6 +1247,10 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 								key: {
 									remoteJid: from,
 									id: child.attrs.message_id || child.attrs.server_id,
+									// keep the post's server_id on the key: reactions
+									// and deletes route by it, and the echo is often
+									// the only place it surfaces
+									server_id: child.attrs.server_id,
 									fromMe: false // TODO: is this really true though
 								},
 								message: messageProto,

@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.5**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.6**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 
@@ -431,6 +431,7 @@ A text-only `cta_copy` button is adapted per device: phones get a `limited_time_
 - Fixes media stanza detection required by group-status messages.
 - Channel status suite: `sendChannelStatus()`, `newsletterSendStatus()` (with server-id echo), `newsletterReactStatus()`, `newsletterFetchStatus()` and responses, plus the `newsletter.status` event.
 - Channel scheduling (`newsletterScheduleChannelPost()` and friends), channel poll votes (`newsletterSendPollVote()`), and newsletter directory search/list.
+- Channel posts: `newsletterFetchMessages()` actually fetches posts (parsed records with `serverId` for `newsletterReactMessage()`), `newsletterFetchMessageUpdates()` for view/reaction counters, and the `newsletter.live-update` event after `subscribeNewsletterUpdates()`.
 - Spam reporting (`reportSpam()` and per-target variants), payments (`requestPayment()`, `sendPayment()`, invites), and chat wrappers (`clearChat()`, `deleteChat()`, `pinChat()`, `updatePrivacySettings()`, `updateStatusDistributionMode()`).
 - Username extras (`checkUsernameMulti()`, `getUsernameRecommendations()`) on top of upstream's username suite; wolfsocket's older username names remain as aliases.
 - `sendGroupStatus()` and `sendStickerPack()` remain, now aliased onto upstream's group-status send option and sticker-pack content.

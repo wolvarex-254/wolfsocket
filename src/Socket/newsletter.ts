@@ -7,6 +7,7 @@ import { generateProfilePicture } from '../Utils/messages-media'
 import { getBinaryNodeChild } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
+import { fetchNewsletterMessages, fetchNewsletterMessageUpdates } from './newsletterMessages'
 
 const parseNewsletterCreateResponse = (response: NewsletterCreateResponse | null): NewsletterMetadata => {
 	if (!response?.id) {
@@ -171,35 +172,28 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 			}
 		},
 
-		newsletterFetchMessages: async (jid: string, count: number, since: number, after: number) => {
-			const messageUpdateAttrs: { count: string; since?: string; after?: string } = {
-				count: count.toString()
-			}
-			if (typeof since === 'number') {
-				messageUpdateAttrs.since = since.toString()
-			}
+		/**
+		 * Fetch a channel's posts (newest first), paginated by server id:
+		 * `before` fetches posts older than that server id. Returns parsed
+		 * records whose `serverId` feeds newsletterReactMessage.
+		 *
+		 * Behavior change in 1.1.6: this used to send the
+		 * <message_updates> counters query and return the raw IQ node
+		 * (upstream misnomer — it never fetched messages, and timed out
+		 * live without a cursor). That query moved to
+		 * newsletterFetchMessageUpdates. The old third argument was a
+		 * `since` timestamp; it is now the `before` server-id cursor.
+		 */
+		newsletterFetchMessages: (jid: string, count: number, before?: string | number) =>
+			fetchNewsletterMessages(jid, count, before, { query, generateMessageTag }),
 
-			if (after) {
-				messageUpdateAttrs.after = after.toString()
-			}
-
-			const result = await query({
-				tag: 'iq',
-				attrs: {
-					id: generateMessageTag(),
-					type: 'get',
-					xmlns: 'newsletter',
-					to: jid
-				},
-				content: [
-					{
-						tag: 'message_updates',
-						attrs: messageUpdateAttrs
-					}
-				]
-			})
-			return result
-		},
+		/**
+		 * Fetch view/reaction counter updates for a channel's posts.
+		 * `since` is a unix timestamp cursor, `after` a server id cursor;
+		 * zero/undefined cursors are omitted.
+		 */
+		newsletterFetchMessageUpdates: (jid: string, count: number, since?: number, after?: number) =>
+			fetchNewsletterMessageUpdates(jid, count, since, after, { query, generateMessageTag }),
 
 		subscribeNewsletterUpdates: async (jid: string): Promise<{ duration: string } | null> => {
 			const result = await query({

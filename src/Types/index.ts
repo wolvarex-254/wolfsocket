@@ -16,6 +16,7 @@ export * from './Label'
 export * from './LabelAssociation'
 export * from './Username'
 export * from './ChannelStatus'
+export * from './Newsletter'
 export * from './Report'
 export * from './Payment'
 
