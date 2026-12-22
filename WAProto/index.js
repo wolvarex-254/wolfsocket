@@ -44802,6 +44802,1005 @@ export const proto = $root.proto = (() => {
             return Chat;
         })();
 
+        Message.ChatAnimatedWallpaper = (function() {
+
+            function ChatAnimatedWallpaper(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null && ks[i] !== "__proto__")
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            ChatAnimatedWallpaper.prototype.animatedWallpaperId = null;
+            ChatAnimatedWallpaper.prototype.dimLevel = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatAnimatedWallpaper.prototype, "_animatedWallpaperId", {
+                get: $util.oneOfGetter($oneOfFields = ["animatedWallpaperId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatAnimatedWallpaper.prototype, "_dimLevel", {
+                get: $util.oneOfGetter($oneOfFields = ["dimLevel"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            ChatAnimatedWallpaper.create = function create(properties) {
+                return new ChatAnimatedWallpaper(properties);
+            };
+
+            ChatAnimatedWallpaper.encode = function encode(m, w, q) {
+                if (!w)
+                    w = $Writer.create();
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                if (m.animatedWallpaperId != null && Object.hasOwnProperty.call(m, "animatedWallpaperId"))
+                    w.uint32(10).string(m.animatedWallpaperId);
+                if (m.dimLevel != null && Object.hasOwnProperty.call(m, "dimLevel"))
+                    w.uint32(21).float(m.dimLevel);
+                return w;
+            };
+
+            ChatAnimatedWallpaper.decode = function decode(r, l, e, n) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                if (n === undefined)
+                    n = 0;
+                if (n > $Reader.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.Message.ChatAnimatedWallpaper();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.animatedWallpaperId = r.string();
+                            break;
+                        }
+                    case 2: {
+                            m.dimLevel = r.float();
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7, n);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            ChatAnimatedWallpaper.fromObject = function fromObject(d, n) {
+                if (d instanceof $root.proto.Message.ChatAnimatedWallpaper)
+                    return d;
+                if (!$util.isObject(d))
+                    throw TypeError(".proto.Message.ChatAnimatedWallpaper: object expected");
+                if (n === undefined)
+                    n = 0;
+                if (n > $util.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var m = new $root.proto.Message.ChatAnimatedWallpaper();
+                if (d.animatedWallpaperId != null) {
+                    m.animatedWallpaperId = String(d.animatedWallpaperId);
+                }
+                if (d.dimLevel != null) {
+                    m.dimLevel = Number(d.dimLevel);
+                }
+                return m;
+            };
+
+            ChatAnimatedWallpaper.toObject = function toObject(m, o, q) {
+                if (!o)
+                    o = {};
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                var d = {};
+                if (m.animatedWallpaperId != null && Object.hasOwnProperty.call(m, "animatedWallpaperId")) {
+                    d.animatedWallpaperId = m.animatedWallpaperId;
+                    if (o.oneofs)
+                        d._animatedWallpaperId = "animatedWallpaperId";
+                }
+                if (m.dimLevel != null && Object.hasOwnProperty.call(m, "dimLevel")) {
+                    d.dimLevel = o.json && !isFinite(m.dimLevel) ? String(m.dimLevel) : m.dimLevel;
+                    if (o.oneofs)
+                        d._dimLevel = "dimLevel";
+                }
+                return d;
+            };
+
+            ChatAnimatedWallpaper.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            ChatAnimatedWallpaper.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.Message.ChatAnimatedWallpaper";
+            };
+
+            return ChatAnimatedWallpaper;
+        })();
+
+        Message.ChatCustomImageWallpaper = (function() {
+
+            function ChatCustomImageWallpaper(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null && ks[i] !== "__proto__")
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            ChatCustomImageWallpaper.prototype.directPath = null;
+            ChatCustomImageWallpaper.prototype.mediaKey = null;
+            ChatCustomImageWallpaper.prototype.fileEncSha256 = null;
+            ChatCustomImageWallpaper.prototype.fileSha256 = null;
+            ChatCustomImageWallpaper.prototype.dimLevel = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatCustomImageWallpaper.prototype, "_directPath", {
+                get: $util.oneOfGetter($oneOfFields = ["directPath"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatCustomImageWallpaper.prototype, "_mediaKey", {
+                get: $util.oneOfGetter($oneOfFields = ["mediaKey"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatCustomImageWallpaper.prototype, "_fileEncSha256", {
+                get: $util.oneOfGetter($oneOfFields = ["fileEncSha256"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatCustomImageWallpaper.prototype, "_fileSha256", {
+                get: $util.oneOfGetter($oneOfFields = ["fileSha256"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatCustomImageWallpaper.prototype, "_dimLevel", {
+                get: $util.oneOfGetter($oneOfFields = ["dimLevel"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            ChatCustomImageWallpaper.create = function create(properties) {
+                return new ChatCustomImageWallpaper(properties);
+            };
+
+            ChatCustomImageWallpaper.encode = function encode(m, w, q) {
+                if (!w)
+                    w = $Writer.create();
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                if (m.directPath != null && Object.hasOwnProperty.call(m, "directPath"))
+                    w.uint32(10).string(m.directPath);
+                if (m.mediaKey != null && Object.hasOwnProperty.call(m, "mediaKey"))
+                    w.uint32(18).bytes(m.mediaKey);
+                if (m.fileEncSha256 != null && Object.hasOwnProperty.call(m, "fileEncSha256"))
+                    w.uint32(26).bytes(m.fileEncSha256);
+                if (m.fileSha256 != null && Object.hasOwnProperty.call(m, "fileSha256"))
+                    w.uint32(34).bytes(m.fileSha256);
+                if (m.dimLevel != null && Object.hasOwnProperty.call(m, "dimLevel"))
+                    w.uint32(45).float(m.dimLevel);
+                return w;
+            };
+
+            ChatCustomImageWallpaper.decode = function decode(r, l, e, n) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                if (n === undefined)
+                    n = 0;
+                if (n > $Reader.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.Message.ChatCustomImageWallpaper();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.directPath = r.string();
+                            break;
+                        }
+                    case 2: {
+                            m.mediaKey = r.bytes();
+                            break;
+                        }
+                    case 3: {
+                            m.fileEncSha256 = r.bytes();
+                            break;
+                        }
+                    case 4: {
+                            m.fileSha256 = r.bytes();
+                            break;
+                        }
+                    case 5: {
+                            m.dimLevel = r.float();
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7, n);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            ChatCustomImageWallpaper.fromObject = function fromObject(d, n) {
+                if (d instanceof $root.proto.Message.ChatCustomImageWallpaper)
+                    return d;
+                if (!$util.isObject(d))
+                    throw TypeError(".proto.Message.ChatCustomImageWallpaper: object expected");
+                if (n === undefined)
+                    n = 0;
+                if (n > $util.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var m = new $root.proto.Message.ChatCustomImageWallpaper();
+                if (d.directPath != null) {
+                    m.directPath = String(d.directPath);
+                }
+                if (d.mediaKey != null) {
+                    if (typeof d.mediaKey === "string")
+                        $util.base64.decode(d.mediaKey, m.mediaKey = $util.newBuffer($util.base64.length(d.mediaKey)), 0);
+                    else if (d.mediaKey.length >= 0)
+                        m.mediaKey = d.mediaKey;
+                }
+                if (d.fileEncSha256 != null) {
+                    if (typeof d.fileEncSha256 === "string")
+                        $util.base64.decode(d.fileEncSha256, m.fileEncSha256 = $util.newBuffer($util.base64.length(d.fileEncSha256)), 0);
+                    else if (d.fileEncSha256.length >= 0)
+                        m.fileEncSha256 = d.fileEncSha256;
+                }
+                if (d.fileSha256 != null) {
+                    if (typeof d.fileSha256 === "string")
+                        $util.base64.decode(d.fileSha256, m.fileSha256 = $util.newBuffer($util.base64.length(d.fileSha256)), 0);
+                    else if (d.fileSha256.length >= 0)
+                        m.fileSha256 = d.fileSha256;
+                }
+                if (d.dimLevel != null) {
+                    m.dimLevel = Number(d.dimLevel);
+                }
+                return m;
+            };
+
+            ChatCustomImageWallpaper.toObject = function toObject(m, o, q) {
+                if (!o)
+                    o = {};
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                var d = {};
+                if (m.directPath != null && Object.hasOwnProperty.call(m, "directPath")) {
+                    d.directPath = m.directPath;
+                    if (o.oneofs)
+                        d._directPath = "directPath";
+                }
+                if (m.mediaKey != null && Object.hasOwnProperty.call(m, "mediaKey")) {
+                    d.mediaKey = o.bytes === String ? $util.base64.encode(m.mediaKey, 0, m.mediaKey.length) : o.bytes === Array ? Array.prototype.slice.call(m.mediaKey) : m.mediaKey;
+                    if (o.oneofs)
+                        d._mediaKey = "mediaKey";
+                }
+                if (m.fileEncSha256 != null && Object.hasOwnProperty.call(m, "fileEncSha256")) {
+                    d.fileEncSha256 = o.bytes === String ? $util.base64.encode(m.fileEncSha256, 0, m.fileEncSha256.length) : o.bytes === Array ? Array.prototype.slice.call(m.fileEncSha256) : m.fileEncSha256;
+                    if (o.oneofs)
+                        d._fileEncSha256 = "fileEncSha256";
+                }
+                if (m.fileSha256 != null && Object.hasOwnProperty.call(m, "fileSha256")) {
+                    d.fileSha256 = o.bytes === String ? $util.base64.encode(m.fileSha256, 0, m.fileSha256.length) : o.bytes === Array ? Array.prototype.slice.call(m.fileSha256) : m.fileSha256;
+                    if (o.oneofs)
+                        d._fileSha256 = "fileSha256";
+                }
+                if (m.dimLevel != null && Object.hasOwnProperty.call(m, "dimLevel")) {
+                    d.dimLevel = o.json && !isFinite(m.dimLevel) ? String(m.dimLevel) : m.dimLevel;
+                    if (o.oneofs)
+                        d._dimLevel = "dimLevel";
+                }
+                return d;
+            };
+
+            ChatCustomImageWallpaper.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            ChatCustomImageWallpaper.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.Message.ChatCustomImageWallpaper";
+            };
+
+            return ChatCustomImageWallpaper;
+        })();
+
+        Message.ChatDefaultWallpaper = (function() {
+
+            function ChatDefaultWallpaper(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null && ks[i] !== "__proto__")
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            ChatDefaultWallpaper.prototype.isDoodleEnabled = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatDefaultWallpaper.prototype, "_isDoodleEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isDoodleEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            ChatDefaultWallpaper.create = function create(properties) {
+                return new ChatDefaultWallpaper(properties);
+            };
+
+            ChatDefaultWallpaper.encode = function encode(m, w, q) {
+                if (!w)
+                    w = $Writer.create();
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                if (m.isDoodleEnabled != null && Object.hasOwnProperty.call(m, "isDoodleEnabled"))
+                    w.uint32(8).bool(m.isDoodleEnabled);
+                return w;
+            };
+
+            ChatDefaultWallpaper.decode = function decode(r, l, e, n) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                if (n === undefined)
+                    n = 0;
+                if (n > $Reader.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.Message.ChatDefaultWallpaper();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.isDoodleEnabled = r.bool();
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7, n);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            ChatDefaultWallpaper.fromObject = function fromObject(d, n) {
+                if (d instanceof $root.proto.Message.ChatDefaultWallpaper)
+                    return d;
+                if (!$util.isObject(d))
+                    throw TypeError(".proto.Message.ChatDefaultWallpaper: object expected");
+                if (n === undefined)
+                    n = 0;
+                if (n > $util.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var m = new $root.proto.Message.ChatDefaultWallpaper();
+                if (d.isDoodleEnabled != null) {
+                    m.isDoodleEnabled = Boolean(d.isDoodleEnabled);
+                }
+                return m;
+            };
+
+            ChatDefaultWallpaper.toObject = function toObject(m, o, q) {
+                if (!o)
+                    o = {};
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                var d = {};
+                if (m.isDoodleEnabled != null && Object.hasOwnProperty.call(m, "isDoodleEnabled")) {
+                    d.isDoodleEnabled = m.isDoodleEnabled;
+                    if (o.oneofs)
+                        d._isDoodleEnabled = "isDoodleEnabled";
+                }
+                return d;
+            };
+
+            ChatDefaultWallpaper.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            ChatDefaultWallpaper.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.Message.ChatDefaultWallpaper";
+            };
+
+            return ChatDefaultWallpaper;
+        })();
+
+        Message.ChatSolidColorWallpaper = (function() {
+
+            function ChatSolidColorWallpaper(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null && ks[i] !== "__proto__")
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            ChatSolidColorWallpaper.prototype.backgroundLightArgb = null;
+            ChatSolidColorWallpaper.prototype.backgroundDarkArgb = null;
+            ChatSolidColorWallpaper.prototype.isDoodleEnabled = null;
+            ChatSolidColorWallpaper.prototype.doodleLightArgb = null;
+            ChatSolidColorWallpaper.prototype.doodleDarkArgb = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatSolidColorWallpaper.prototype, "_backgroundLightArgb", {
+                get: $util.oneOfGetter($oneOfFields = ["backgroundLightArgb"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatSolidColorWallpaper.prototype, "_backgroundDarkArgb", {
+                get: $util.oneOfGetter($oneOfFields = ["backgroundDarkArgb"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatSolidColorWallpaper.prototype, "_isDoodleEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isDoodleEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatSolidColorWallpaper.prototype, "_doodleLightArgb", {
+                get: $util.oneOfGetter($oneOfFields = ["doodleLightArgb"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatSolidColorWallpaper.prototype, "_doodleDarkArgb", {
+                get: $util.oneOfGetter($oneOfFields = ["doodleDarkArgb"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            ChatSolidColorWallpaper.create = function create(properties) {
+                return new ChatSolidColorWallpaper(properties);
+            };
+
+            ChatSolidColorWallpaper.encode = function encode(m, w, q) {
+                if (!w)
+                    w = $Writer.create();
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                if (m.backgroundLightArgb != null && Object.hasOwnProperty.call(m, "backgroundLightArgb"))
+                    w.uint32(13).fixed32(m.backgroundLightArgb);
+                if (m.backgroundDarkArgb != null && Object.hasOwnProperty.call(m, "backgroundDarkArgb"))
+                    w.uint32(21).fixed32(m.backgroundDarkArgb);
+                if (m.isDoodleEnabled != null && Object.hasOwnProperty.call(m, "isDoodleEnabled"))
+                    w.uint32(24).bool(m.isDoodleEnabled);
+                if (m.doodleLightArgb != null && Object.hasOwnProperty.call(m, "doodleLightArgb"))
+                    w.uint32(37).fixed32(m.doodleLightArgb);
+                if (m.doodleDarkArgb != null && Object.hasOwnProperty.call(m, "doodleDarkArgb"))
+                    w.uint32(45).fixed32(m.doodleDarkArgb);
+                return w;
+            };
+
+            ChatSolidColorWallpaper.decode = function decode(r, l, e, n) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                if (n === undefined)
+                    n = 0;
+                if (n > $Reader.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.Message.ChatSolidColorWallpaper();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.backgroundLightArgb = r.fixed32();
+                            break;
+                        }
+                    case 2: {
+                            m.backgroundDarkArgb = r.fixed32();
+                            break;
+                        }
+                    case 3: {
+                            m.isDoodleEnabled = r.bool();
+                            break;
+                        }
+                    case 4: {
+                            m.doodleLightArgb = r.fixed32();
+                            break;
+                        }
+                    case 5: {
+                            m.doodleDarkArgb = r.fixed32();
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7, n);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            ChatSolidColorWallpaper.fromObject = function fromObject(d, n) {
+                if (d instanceof $root.proto.Message.ChatSolidColorWallpaper)
+                    return d;
+                if (!$util.isObject(d))
+                    throw TypeError(".proto.Message.ChatSolidColorWallpaper: object expected");
+                if (n === undefined)
+                    n = 0;
+                if (n > $util.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var m = new $root.proto.Message.ChatSolidColorWallpaper();
+                if (d.backgroundLightArgb != null) {
+                    m.backgroundLightArgb = d.backgroundLightArgb >>> 0;
+                }
+                if (d.backgroundDarkArgb != null) {
+                    m.backgroundDarkArgb = d.backgroundDarkArgb >>> 0;
+                }
+                if (d.isDoodleEnabled != null) {
+                    m.isDoodleEnabled = Boolean(d.isDoodleEnabled);
+                }
+                if (d.doodleLightArgb != null) {
+                    m.doodleLightArgb = d.doodleLightArgb >>> 0;
+                }
+                if (d.doodleDarkArgb != null) {
+                    m.doodleDarkArgb = d.doodleDarkArgb >>> 0;
+                }
+                return m;
+            };
+
+            ChatSolidColorWallpaper.toObject = function toObject(m, o, q) {
+                if (!o)
+                    o = {};
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                var d = {};
+                if (m.backgroundLightArgb != null && Object.hasOwnProperty.call(m, "backgroundLightArgb")) {
+                    d.backgroundLightArgb = m.backgroundLightArgb;
+                    if (o.oneofs)
+                        d._backgroundLightArgb = "backgroundLightArgb";
+                }
+                if (m.backgroundDarkArgb != null && Object.hasOwnProperty.call(m, "backgroundDarkArgb")) {
+                    d.backgroundDarkArgb = m.backgroundDarkArgb;
+                    if (o.oneofs)
+                        d._backgroundDarkArgb = "backgroundDarkArgb";
+                }
+                if (m.isDoodleEnabled != null && Object.hasOwnProperty.call(m, "isDoodleEnabled")) {
+                    d.isDoodleEnabled = m.isDoodleEnabled;
+                    if (o.oneofs)
+                        d._isDoodleEnabled = "isDoodleEnabled";
+                }
+                if (m.doodleLightArgb != null && Object.hasOwnProperty.call(m, "doodleLightArgb")) {
+                    d.doodleLightArgb = m.doodleLightArgb;
+                    if (o.oneofs)
+                        d._doodleLightArgb = "doodleLightArgb";
+                }
+                if (m.doodleDarkArgb != null && Object.hasOwnProperty.call(m, "doodleDarkArgb")) {
+                    d.doodleDarkArgb = m.doodleDarkArgb;
+                    if (o.oneofs)
+                        d._doodleDarkArgb = "doodleDarkArgb";
+                }
+                return d;
+            };
+
+            ChatSolidColorWallpaper.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            ChatSolidColorWallpaper.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.Message.ChatSolidColorWallpaper";
+            };
+
+            return ChatSolidColorWallpaper;
+        })();
+
+        Message.ChatStockImageWallpaper = (function() {
+
+            function ChatStockImageWallpaper(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null && ks[i] !== "__proto__")
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            ChatStockImageWallpaper.prototype.stockImageId = null;
+            ChatStockImageWallpaper.prototype.dimLevel = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatStockImageWallpaper.prototype, "_stockImageId", {
+                get: $util.oneOfGetter($oneOfFields = ["stockImageId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatStockImageWallpaper.prototype, "_dimLevel", {
+                get: $util.oneOfGetter($oneOfFields = ["dimLevel"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            ChatStockImageWallpaper.create = function create(properties) {
+                return new ChatStockImageWallpaper(properties);
+            };
+
+            ChatStockImageWallpaper.encode = function encode(m, w, q) {
+                if (!w)
+                    w = $Writer.create();
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                if (m.stockImageId != null && Object.hasOwnProperty.call(m, "stockImageId"))
+                    w.uint32(10).string(m.stockImageId);
+                if (m.dimLevel != null && Object.hasOwnProperty.call(m, "dimLevel"))
+                    w.uint32(21).float(m.dimLevel);
+                return w;
+            };
+
+            ChatStockImageWallpaper.decode = function decode(r, l, e, n) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                if (n === undefined)
+                    n = 0;
+                if (n > $Reader.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.Message.ChatStockImageWallpaper();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.stockImageId = r.string();
+                            break;
+                        }
+                    case 2: {
+                            m.dimLevel = r.float();
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7, n);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            ChatStockImageWallpaper.fromObject = function fromObject(d, n) {
+                if (d instanceof $root.proto.Message.ChatStockImageWallpaper)
+                    return d;
+                if (!$util.isObject(d))
+                    throw TypeError(".proto.Message.ChatStockImageWallpaper: object expected");
+                if (n === undefined)
+                    n = 0;
+                if (n > $util.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var m = new $root.proto.Message.ChatStockImageWallpaper();
+                if (d.stockImageId != null) {
+                    m.stockImageId = String(d.stockImageId);
+                }
+                if (d.dimLevel != null) {
+                    m.dimLevel = Number(d.dimLevel);
+                }
+                return m;
+            };
+
+            ChatStockImageWallpaper.toObject = function toObject(m, o, q) {
+                if (!o)
+                    o = {};
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                var d = {};
+                if (m.stockImageId != null && Object.hasOwnProperty.call(m, "stockImageId")) {
+                    d.stockImageId = m.stockImageId;
+                    if (o.oneofs)
+                        d._stockImageId = "stockImageId";
+                }
+                if (m.dimLevel != null && Object.hasOwnProperty.call(m, "dimLevel")) {
+                    d.dimLevel = o.json && !isFinite(m.dimLevel) ? String(m.dimLevel) : m.dimLevel;
+                    if (o.oneofs)
+                        d._dimLevel = "dimLevel";
+                }
+                return d;
+            };
+
+            ChatStockImageWallpaper.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            ChatStockImageWallpaper.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.Message.ChatStockImageWallpaper";
+            };
+
+            return ChatStockImageWallpaper;
+        })();
+
+        Message.ChatThemeSetting = (function() {
+
+            function ChatThemeSetting(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null && ks[i] !== "__proto__")
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            ChatThemeSetting.prototype.settingTimestampMs = null;
+            ChatThemeSetting.prototype.clearTheme = null;
+            ChatThemeSetting.prototype.colorSchemeId = null;
+            ChatThemeSetting.prototype.defaultWallpaper = null;
+            ChatThemeSetting.prototype.solidColor = null;
+            ChatThemeSetting.prototype.stockImage = null;
+            ChatThemeSetting.prototype.customImage = null;
+            ChatThemeSetting.prototype.animatedWallpaper = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatThemeSetting.prototype, "_settingTimestampMs", {
+                get: $util.oneOfGetter($oneOfFields = ["settingTimestampMs"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatThemeSetting.prototype, "_clearTheme", {
+                get: $util.oneOfGetter($oneOfFields = ["clearTheme"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ChatThemeSetting.prototype, "_colorSchemeId", {
+                get: $util.oneOfGetter($oneOfFields = ["colorSchemeId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            Object.defineProperty(ChatThemeSetting.prototype, "wallpaper", {
+                get: $util.oneOfGetter($oneOfFields = ["defaultWallpaper", "solidColor", "stockImage", "customImage", "animatedWallpaper"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            ChatThemeSetting.create = function create(properties) {
+                return new ChatThemeSetting(properties);
+            };
+
+            ChatThemeSetting.encode = function encode(m, w, q) {
+                if (!w)
+                    w = $Writer.create();
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                if (m.settingTimestampMs != null && Object.hasOwnProperty.call(m, "settingTimestampMs"))
+                    w.uint32(8).int64(m.settingTimestampMs);
+                if (m.clearTheme != null && Object.hasOwnProperty.call(m, "clearTheme"))
+                    w.uint32(16).bool(m.clearTheme);
+                if (m.colorSchemeId != null && Object.hasOwnProperty.call(m, "colorSchemeId"))
+                    w.uint32(26).string(m.colorSchemeId);
+                if (m.defaultWallpaper != null && Object.hasOwnProperty.call(m, "defaultWallpaper"))
+                    $root.proto.Message.ChatDefaultWallpaper.encode(m.defaultWallpaper, w.uint32(82).fork(), q + 1).ldelim();
+                if (m.solidColor != null && Object.hasOwnProperty.call(m, "solidColor"))
+                    $root.proto.Message.ChatSolidColorWallpaper.encode(m.solidColor, w.uint32(90).fork(), q + 1).ldelim();
+                if (m.stockImage != null && Object.hasOwnProperty.call(m, "stockImage"))
+                    $root.proto.Message.ChatStockImageWallpaper.encode(m.stockImage, w.uint32(98).fork(), q + 1).ldelim();
+                if (m.customImage != null && Object.hasOwnProperty.call(m, "customImage"))
+                    $root.proto.Message.ChatCustomImageWallpaper.encode(m.customImage, w.uint32(106).fork(), q + 1).ldelim();
+                if (m.animatedWallpaper != null && Object.hasOwnProperty.call(m, "animatedWallpaper"))
+                    $root.proto.Message.ChatAnimatedWallpaper.encode(m.animatedWallpaper, w.uint32(114).fork(), q + 1).ldelim();
+                return w;
+            };
+
+            ChatThemeSetting.decode = function decode(r, l, e, n) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                if (n === undefined)
+                    n = 0;
+                if (n > $Reader.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.Message.ChatThemeSetting();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.settingTimestampMs = r.int64();
+                            break;
+                        }
+                    case 2: {
+                            m.clearTheme = r.bool();
+                            break;
+                        }
+                    case 3: {
+                            m.colorSchemeId = r.string();
+                            break;
+                        }
+                    case 10: {
+                            m.defaultWallpaper = $root.proto.Message.ChatDefaultWallpaper.decode(r, r.uint32(), undefined, n + 1);
+                            break;
+                        }
+                    case 11: {
+                            m.solidColor = $root.proto.Message.ChatSolidColorWallpaper.decode(r, r.uint32(), undefined, n + 1);
+                            break;
+                        }
+                    case 12: {
+                            m.stockImage = $root.proto.Message.ChatStockImageWallpaper.decode(r, r.uint32(), undefined, n + 1);
+                            break;
+                        }
+                    case 13: {
+                            m.customImage = $root.proto.Message.ChatCustomImageWallpaper.decode(r, r.uint32(), undefined, n + 1);
+                            break;
+                        }
+                    case 14: {
+                            m.animatedWallpaper = $root.proto.Message.ChatAnimatedWallpaper.decode(r, r.uint32(), undefined, n + 1);
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7, n);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            ChatThemeSetting.fromObject = function fromObject(d, n) {
+                if (d instanceof $root.proto.Message.ChatThemeSetting)
+                    return d;
+                if (!$util.isObject(d))
+                    throw TypeError(".proto.Message.ChatThemeSetting: object expected");
+                if (n === undefined)
+                    n = 0;
+                if (n > $util.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var m = new $root.proto.Message.ChatThemeSetting();
+                if (d.settingTimestampMs != null) {
+                    if ($util.Long)
+                        m.settingTimestampMs = $util.Long.fromValue(d.settingTimestampMs, false);
+                    else if (typeof d.settingTimestampMs === "string")
+                        m.settingTimestampMs = parseInt(d.settingTimestampMs, 10);
+                    else if (typeof d.settingTimestampMs === "number")
+                        m.settingTimestampMs = d.settingTimestampMs;
+                    else if (typeof d.settingTimestampMs === "object")
+                        m.settingTimestampMs = new $util.LongBits(d.settingTimestampMs.low >>> 0, d.settingTimestampMs.high >>> 0).toNumber();
+                }
+                if (d.clearTheme != null) {
+                    m.clearTheme = Boolean(d.clearTheme);
+                }
+                if (d.colorSchemeId != null) {
+                    m.colorSchemeId = String(d.colorSchemeId);
+                }
+                if (d.defaultWallpaper != null) {
+                    if (!$util.isObject(d.defaultWallpaper))
+                        throw TypeError(".proto.Message.ChatThemeSetting.defaultWallpaper: object expected");
+                    m.defaultWallpaper = $root.proto.Message.ChatDefaultWallpaper.fromObject(d.defaultWallpaper, n + 1);
+                }
+                if (d.solidColor != null) {
+                    if (!$util.isObject(d.solidColor))
+                        throw TypeError(".proto.Message.ChatThemeSetting.solidColor: object expected");
+                    m.solidColor = $root.proto.Message.ChatSolidColorWallpaper.fromObject(d.solidColor, n + 1);
+                }
+                if (d.stockImage != null) {
+                    if (!$util.isObject(d.stockImage))
+                        throw TypeError(".proto.Message.ChatThemeSetting.stockImage: object expected");
+                    m.stockImage = $root.proto.Message.ChatStockImageWallpaper.fromObject(d.stockImage, n + 1);
+                }
+                if (d.customImage != null) {
+                    if (!$util.isObject(d.customImage))
+                        throw TypeError(".proto.Message.ChatThemeSetting.customImage: object expected");
+                    m.customImage = $root.proto.Message.ChatCustomImageWallpaper.fromObject(d.customImage, n + 1);
+                }
+                if (d.animatedWallpaper != null) {
+                    if (!$util.isObject(d.animatedWallpaper))
+                        throw TypeError(".proto.Message.ChatThemeSetting.animatedWallpaper: object expected");
+                    m.animatedWallpaper = $root.proto.Message.ChatAnimatedWallpaper.fromObject(d.animatedWallpaper, n + 1);
+                }
+                return m;
+            };
+
+            ChatThemeSetting.toObject = function toObject(m, o, q) {
+                if (!o)
+                    o = {};
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                var d = {};
+                if (m.settingTimestampMs != null && Object.hasOwnProperty.call(m, "settingTimestampMs")) {
+                    if (typeof BigInt !== "undefined" && o.longs === BigInt)
+                        d.settingTimestampMs = typeof m.settingTimestampMs === "number" ? BigInt(m.settingTimestampMs) : $util.Long.fromBits(m.settingTimestampMs.low >>> 0, m.settingTimestampMs.high >>> 0, false).toBigInt();
+                    else if (typeof m.settingTimestampMs === "number")
+                        d.settingTimestampMs = o.longs === String ? String(m.settingTimestampMs) : m.settingTimestampMs;
+                    else
+                        d.settingTimestampMs = o.longs === String ? longToString(m.settingTimestampMs) : o.longs === Number ? longToNumber(m.settingTimestampMs) : m.settingTimestampMs;
+                    if (o.oneofs)
+                        d._settingTimestampMs = "settingTimestampMs";
+                }
+                if (m.clearTheme != null && Object.hasOwnProperty.call(m, "clearTheme")) {
+                    d.clearTheme = m.clearTheme;
+                    if (o.oneofs)
+                        d._clearTheme = "clearTheme";
+                }
+                if (m.colorSchemeId != null && Object.hasOwnProperty.call(m, "colorSchemeId")) {
+                    d.colorSchemeId = m.colorSchemeId;
+                    if (o.oneofs)
+                        d._colorSchemeId = "colorSchemeId";
+                }
+                if (m.defaultWallpaper != null && Object.hasOwnProperty.call(m, "defaultWallpaper")) {
+                    d.defaultWallpaper = $root.proto.Message.ChatDefaultWallpaper.toObject(m.defaultWallpaper, o, q + 1);
+                    if (o.oneofs)
+                        d.wallpaper = "defaultWallpaper";
+                }
+                if (m.solidColor != null && Object.hasOwnProperty.call(m, "solidColor")) {
+                    d.solidColor = $root.proto.Message.ChatSolidColorWallpaper.toObject(m.solidColor, o, q + 1);
+                    if (o.oneofs)
+                        d.wallpaper = "solidColor";
+                }
+                if (m.stockImage != null && Object.hasOwnProperty.call(m, "stockImage")) {
+                    d.stockImage = $root.proto.Message.ChatStockImageWallpaper.toObject(m.stockImage, o, q + 1);
+                    if (o.oneofs)
+                        d.wallpaper = "stockImage";
+                }
+                if (m.customImage != null && Object.hasOwnProperty.call(m, "customImage")) {
+                    d.customImage = $root.proto.Message.ChatCustomImageWallpaper.toObject(m.customImage, o, q + 1);
+                    if (o.oneofs)
+                        d.wallpaper = "customImage";
+                }
+                if (m.animatedWallpaper != null && Object.hasOwnProperty.call(m, "animatedWallpaper")) {
+                    d.animatedWallpaper = $root.proto.Message.ChatAnimatedWallpaper.toObject(m.animatedWallpaper, o, q + 1);
+                    if (o.oneofs)
+                        d.wallpaper = "animatedWallpaper";
+                }
+                return d;
+            };
+
+            ChatThemeSetting.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            ChatThemeSetting.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.Message.ChatThemeSetting";
+            };
+
+            return ChatThemeSetting;
+        })();
+
         Message.CloudAPIThreadControlNotification = (function() {
 
             function CloudAPIThreadControlNotification(p) {
@@ -65603,6 +66602,7 @@ export const proto = $root.proto = (() => {
             ProtocolMessage.prototype.aiPsiMetadata = null;
             ProtocolMessage.prototype.aiQueryFanout = null;
             ProtocolMessage.prototype.memberLabel = null;
+            ProtocolMessage.prototype.chatThemeSetting = null;
 
             let $oneOfFields;
 
@@ -65750,6 +66750,12 @@ export const proto = $root.proto = (() => {
                 set: $util.oneOfSetter($oneOfFields)
             });
 
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(ProtocolMessage.prototype, "_chatThemeSetting", {
+                get: $util.oneOfGetter($oneOfFields = ["chatThemeSetting"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
             ProtocolMessage.create = function create(properties) {
                 return new ProtocolMessage(properties);
             };
@@ -65809,6 +66815,8 @@ export const proto = $root.proto = (() => {
                     $root.proto.AIQueryFanout.encode(m.aiQueryFanout, w.uint32(210).fork(), q + 1).ldelim();
                 if (m.memberLabel != null && Object.hasOwnProperty.call(m, "memberLabel"))
                     $root.proto.MemberLabel.encode(m.memberLabel, w.uint32(218).fork(), q + 1).ldelim();
+                if (m.chatThemeSetting != null && Object.hasOwnProperty.call(m, "chatThemeSetting"))
+                    $root.proto.Message.ChatThemeSetting.encode(m.chatThemeSetting, w.uint32(242).fork(), q + 1).ldelim();
                 return w;
             };
 
@@ -65919,6 +66927,10 @@ export const proto = $root.proto = (() => {
                         }
                     case 27: {
                             m.memberLabel = $root.proto.MemberLabel.decode(r, r.uint32(), undefined, n + 1);
+                            break;
+                        }
+                    case 30: {
+                            m.chatThemeSetting = $root.proto.Message.ChatThemeSetting.decode(r, r.uint32(), undefined, n + 1);
                             break;
                         }
                     default:
@@ -66055,6 +67067,10 @@ export const proto = $root.proto = (() => {
                 case 30:
                     m.type = 30;
                     break;
+                case "CHAT_THEME_SETTING":
+                case 34:
+                    m.type = 34;
+                    break;
                 }
                 if (d.ephemeralExpiration != null) {
                     m.ephemeralExpiration = d.ephemeralExpiration >>> 0;
@@ -66172,6 +67188,11 @@ export const proto = $root.proto = (() => {
                     if (!$util.isObject(d.memberLabel))
                         throw TypeError(".proto.Message.ProtocolMessage.memberLabel: object expected");
                     m.memberLabel = $root.proto.MemberLabel.fromObject(d.memberLabel, n + 1);
+                }
+                if (d.chatThemeSetting != null) {
+                    if (!$util.isObject(d.chatThemeSetting))
+                        throw TypeError(".proto.Message.ProtocolMessage.chatThemeSetting: object expected");
+                    m.chatThemeSetting = $root.proto.Message.ChatThemeSetting.fromObject(d.chatThemeSetting, n + 1);
                 }
                 return m;
             };
@@ -66314,6 +67335,11 @@ export const proto = $root.proto = (() => {
                     if (o.oneofs)
                         d._memberLabel = "memberLabel";
                 }
+                if (m.chatThemeSetting != null && Object.hasOwnProperty.call(m, "chatThemeSetting")) {
+                    d.chatThemeSetting = $root.proto.Message.ChatThemeSetting.toObject(m.chatThemeSetting, o, q + 1);
+                    if (o.oneofs)
+                        d._chatThemeSetting = "chatThemeSetting";
+                }
                 return d;
             };
 
@@ -66356,6 +67382,7 @@ export const proto = $root.proto = (() => {
                 values[valuesById[28] = "AI_PSI_METADATA"] = 28;
                 values[valuesById[29] = "AI_QUERY_FANOUT"] = 29;
                 values[valuesById[30] = "GROUP_MEMBER_LABEL_CHANGE"] = 30;
+                values[valuesById[34] = "CHAT_THEME_SETTING"] = 34;
                 return values;
             })();
 
@@ -87354,6 +88381,7 @@ export const proto = $root.proto = (() => {
         SyncActionValue.prototype.newsletterSavedInterestsAction = null;
         SyncActionValue.prototype.aiThreadRenameAction = null;
         SyncActionValue.prototype.interactiveMessageAction = null;
+        SyncActionValue.prototype.settingsSyncAction = null;
 
         let $oneOfFields;
 
@@ -87771,6 +88799,12 @@ export const proto = $root.proto = (() => {
             set: $util.oneOfSetter($oneOfFields)
         });
 
+        // Virtual OneOf for proto3 optional field
+        Object.defineProperty(SyncActionValue.prototype, "_settingsSyncAction", {
+            get: $util.oneOfGetter($oneOfFields = ["settingsSyncAction"]),
+            set: $util.oneOfSetter($oneOfFields)
+        });
+
         SyncActionValue.create = function create(properties) {
             return new SyncActionValue(properties);
         };
@@ -87920,6 +88954,8 @@ export const proto = $root.proto = (() => {
                 $root.proto.SyncActionValue.AiThreadRenameAction.encode(m.aiThreadRenameAction, w.uint32(610).fork(), q + 1).ldelim();
             if (m.interactiveMessageAction != null && Object.hasOwnProperty.call(m, "interactiveMessageAction"))
                 $root.proto.SyncActionValue.InteractiveMessageAction.encode(m.interactiveMessageAction, w.uint32(618).fork(), q + 1).ldelim();
+            if (m.settingsSyncAction != null && Object.hasOwnProperty.call(m, "settingsSyncAction"))
+                $root.proto.SyncActionValue.SettingsSyncAction.encode(m.settingsSyncAction, w.uint32(626).fork(), q + 1).ldelim();
             return w;
         };
 
@@ -88210,6 +89246,10 @@ export const proto = $root.proto = (() => {
                     }
                 case 77: {
                         m.interactiveMessageAction = $root.proto.SyncActionValue.InteractiveMessageAction.decode(r, r.uint32(), undefined, n + 1);
+                        break;
+                    }
+                case 78: {
+                        m.settingsSyncAction = $root.proto.SyncActionValue.SettingsSyncAction.decode(r, r.uint32(), undefined, n + 1);
                         break;
                     }
                 default:
@@ -88580,6 +89620,11 @@ export const proto = $root.proto = (() => {
                     throw TypeError(".proto.SyncActionValue.interactiveMessageAction: object expected");
                 m.interactiveMessageAction = $root.proto.SyncActionValue.InteractiveMessageAction.fromObject(d.interactiveMessageAction, n + 1);
             }
+            if (d.settingsSyncAction != null) {
+                if (!$util.isObject(d.settingsSyncAction))
+                    throw TypeError(".proto.SyncActionValue.settingsSyncAction: object expected");
+                m.settingsSyncAction = $root.proto.SyncActionValue.SettingsSyncAction.fromObject(d.settingsSyncAction, n + 1);
+            }
             return m;
         };
 
@@ -88940,6 +89985,11 @@ export const proto = $root.proto = (() => {
                 d.interactiveMessageAction = $root.proto.SyncActionValue.InteractiveMessageAction.toObject(m.interactiveMessageAction, o, q + 1);
                 if (o.oneofs)
                     d._interactiveMessageAction = "interactiveMessageAction";
+            }
+            if (m.settingsSyncAction != null && Object.hasOwnProperty.call(m, "settingsSyncAction")) {
+                d.settingsSyncAction = $root.proto.SyncActionValue.SettingsSyncAction.toObject(m.settingsSyncAction, o, q + 1);
+                if (o.oneofs)
+                    d._settingsSyncAction = "settingsSyncAction";
             }
             return d;
         };
@@ -96536,6 +97586,982 @@ export const proto = $root.proto = (() => {
             };
 
             return RemoveRecentStickerAction;
+        })();
+
+        SyncActionValue.SettingsSyncAction = (function() {
+
+            function SettingsSyncAction(p) {
+                if (p)
+                    for (var ks = Object.keys(p), i = 0; i < ks.length; ++i)
+                        if (p[ks[i]] != null && ks[i] !== "__proto__")
+                            this[ks[i]] = p[ks[i]];
+            }
+
+            SettingsSyncAction.prototype.startAtLogin = null;
+            SettingsSyncAction.prototype.minimizeToTray = null;
+            SettingsSyncAction.prototype.language = null;
+            SettingsSyncAction.prototype.replaceTextWithEmoji = null;
+            SettingsSyncAction.prototype.bannerNotificationDisplayMode = null;
+            SettingsSyncAction.prototype.unreadCounterBadgeDisplayMode = null;
+            SettingsSyncAction.prototype.isMessagesNotificationEnabled = null;
+            SettingsSyncAction.prototype.isCallsNotificationEnabled = null;
+            SettingsSyncAction.prototype.isReactionsNotificationEnabled = null;
+            SettingsSyncAction.prototype.isStatusReactionsNotificationEnabled = null;
+            SettingsSyncAction.prototype.isTextPreviewForNotificationEnabled = null;
+            SettingsSyncAction.prototype.defaultNotificationToneId = null;
+            SettingsSyncAction.prototype.groupDefaultNotificationToneId = null;
+            SettingsSyncAction.prototype.appTheme = null;
+            SettingsSyncAction.prototype.wallpaperId = null;
+            SettingsSyncAction.prototype.isDoodleWallpaperEnabled = null;
+            SettingsSyncAction.prototype.fontSize = null;
+            SettingsSyncAction.prototype.isPhotosAutodownloadEnabled = null;
+            SettingsSyncAction.prototype.isAudiosAutodownloadEnabled = null;
+            SettingsSyncAction.prototype.isVideosAutodownloadEnabled = null;
+            SettingsSyncAction.prototype.isDocumentsAutodownloadEnabled = null;
+            SettingsSyncAction.prototype.disableLinkPreviews = null;
+            SettingsSyncAction.prototype.notificationToneId = null;
+            SettingsSyncAction.prototype.mediaUploadQuality = null;
+            SettingsSyncAction.prototype.isSpellCheckEnabled = null;
+            SettingsSyncAction.prototype.isEnterToSendEnabled = null;
+            SettingsSyncAction.prototype.isGroupMessageNotificationEnabled = null;
+            SettingsSyncAction.prototype.isGroupReactionsNotificationEnabled = null;
+            SettingsSyncAction.prototype.isStatusNotificationEnabled = null;
+            SettingsSyncAction.prototype.statusNotificationToneId = null;
+            SettingsSyncAction.prototype.shouldPlaySoundForCallNotification = null;
+            SettingsSyncAction.prototype.chatThemeId = null;
+            SettingsSyncAction.prototype.colorSchemeId = null;
+            SettingsSyncAction.prototype.stockWallpaperImageId = null;
+            SettingsSyncAction.prototype.mediaAutoDownloadQuality = null;
+
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_startAtLogin", {
+                get: $util.oneOfGetter($oneOfFields = ["startAtLogin"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_minimizeToTray", {
+                get: $util.oneOfGetter($oneOfFields = ["minimizeToTray"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_language", {
+                get: $util.oneOfGetter($oneOfFields = ["language"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_replaceTextWithEmoji", {
+                get: $util.oneOfGetter($oneOfFields = ["replaceTextWithEmoji"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_bannerNotificationDisplayMode", {
+                get: $util.oneOfGetter($oneOfFields = ["bannerNotificationDisplayMode"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_unreadCounterBadgeDisplayMode", {
+                get: $util.oneOfGetter($oneOfFields = ["unreadCounterBadgeDisplayMode"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isMessagesNotificationEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isMessagesNotificationEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isCallsNotificationEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isCallsNotificationEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isReactionsNotificationEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isReactionsNotificationEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isStatusReactionsNotificationEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isStatusReactionsNotificationEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isTextPreviewForNotificationEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isTextPreviewForNotificationEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_defaultNotificationToneId", {
+                get: $util.oneOfGetter($oneOfFields = ["defaultNotificationToneId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_groupDefaultNotificationToneId", {
+                get: $util.oneOfGetter($oneOfFields = ["groupDefaultNotificationToneId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_appTheme", {
+                get: $util.oneOfGetter($oneOfFields = ["appTheme"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_wallpaperId", {
+                get: $util.oneOfGetter($oneOfFields = ["wallpaperId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isDoodleWallpaperEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isDoodleWallpaperEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_fontSize", {
+                get: $util.oneOfGetter($oneOfFields = ["fontSize"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isPhotosAutodownloadEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isPhotosAutodownloadEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isAudiosAutodownloadEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isAudiosAutodownloadEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isVideosAutodownloadEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isVideosAutodownloadEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isDocumentsAutodownloadEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isDocumentsAutodownloadEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_disableLinkPreviews", {
+                get: $util.oneOfGetter($oneOfFields = ["disableLinkPreviews"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_notificationToneId", {
+                get: $util.oneOfGetter($oneOfFields = ["notificationToneId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_mediaUploadQuality", {
+                get: $util.oneOfGetter($oneOfFields = ["mediaUploadQuality"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isSpellCheckEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isSpellCheckEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isEnterToSendEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isEnterToSendEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isGroupMessageNotificationEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isGroupMessageNotificationEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isGroupReactionsNotificationEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isGroupReactionsNotificationEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_isStatusNotificationEnabled", {
+                get: $util.oneOfGetter($oneOfFields = ["isStatusNotificationEnabled"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_statusNotificationToneId", {
+                get: $util.oneOfGetter($oneOfFields = ["statusNotificationToneId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_shouldPlaySoundForCallNotification", {
+                get: $util.oneOfGetter($oneOfFields = ["shouldPlaySoundForCallNotification"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_chatThemeId", {
+                get: $util.oneOfGetter($oneOfFields = ["chatThemeId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_colorSchemeId", {
+                get: $util.oneOfGetter($oneOfFields = ["colorSchemeId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_stockWallpaperImageId", {
+                get: $util.oneOfGetter($oneOfFields = ["stockWallpaperImageId"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            Object.defineProperty(SettingsSyncAction.prototype, "_mediaAutoDownloadQuality", {
+                get: $util.oneOfGetter($oneOfFields = ["mediaAutoDownloadQuality"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            SettingsSyncAction.create = function create(properties) {
+                return new SettingsSyncAction(properties);
+            };
+
+            SettingsSyncAction.encode = function encode(m, w, q) {
+                if (!w)
+                    w = $Writer.create();
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                if (m.startAtLogin != null && Object.hasOwnProperty.call(m, "startAtLogin"))
+                    w.uint32(8).bool(m.startAtLogin);
+                if (m.minimizeToTray != null && Object.hasOwnProperty.call(m, "minimizeToTray"))
+                    w.uint32(16).bool(m.minimizeToTray);
+                if (m.language != null && Object.hasOwnProperty.call(m, "language"))
+                    w.uint32(26).string(m.language);
+                if (m.replaceTextWithEmoji != null && Object.hasOwnProperty.call(m, "replaceTextWithEmoji"))
+                    w.uint32(32).bool(m.replaceTextWithEmoji);
+                if (m.bannerNotificationDisplayMode != null && Object.hasOwnProperty.call(m, "bannerNotificationDisplayMode"))
+                    w.uint32(40).int32(m.bannerNotificationDisplayMode);
+                if (m.unreadCounterBadgeDisplayMode != null && Object.hasOwnProperty.call(m, "unreadCounterBadgeDisplayMode"))
+                    w.uint32(48).int32(m.unreadCounterBadgeDisplayMode);
+                if (m.isMessagesNotificationEnabled != null && Object.hasOwnProperty.call(m, "isMessagesNotificationEnabled"))
+                    w.uint32(56).bool(m.isMessagesNotificationEnabled);
+                if (m.isCallsNotificationEnabled != null && Object.hasOwnProperty.call(m, "isCallsNotificationEnabled"))
+                    w.uint32(64).bool(m.isCallsNotificationEnabled);
+                if (m.isReactionsNotificationEnabled != null && Object.hasOwnProperty.call(m, "isReactionsNotificationEnabled"))
+                    w.uint32(72).bool(m.isReactionsNotificationEnabled);
+                if (m.isStatusReactionsNotificationEnabled != null && Object.hasOwnProperty.call(m, "isStatusReactionsNotificationEnabled"))
+                    w.uint32(80).bool(m.isStatusReactionsNotificationEnabled);
+                if (m.isTextPreviewForNotificationEnabled != null && Object.hasOwnProperty.call(m, "isTextPreviewForNotificationEnabled"))
+                    w.uint32(88).bool(m.isTextPreviewForNotificationEnabled);
+                if (m.defaultNotificationToneId != null && Object.hasOwnProperty.call(m, "defaultNotificationToneId"))
+                    w.uint32(96).int32(m.defaultNotificationToneId);
+                if (m.groupDefaultNotificationToneId != null && Object.hasOwnProperty.call(m, "groupDefaultNotificationToneId"))
+                    w.uint32(104).int32(m.groupDefaultNotificationToneId);
+                if (m.appTheme != null && Object.hasOwnProperty.call(m, "appTheme"))
+                    w.uint32(112).int32(m.appTheme);
+                if (m.wallpaperId != null && Object.hasOwnProperty.call(m, "wallpaperId"))
+                    w.uint32(120).int32(m.wallpaperId);
+                if (m.isDoodleWallpaperEnabled != null && Object.hasOwnProperty.call(m, "isDoodleWallpaperEnabled"))
+                    w.uint32(128).bool(m.isDoodleWallpaperEnabled);
+                if (m.fontSize != null && Object.hasOwnProperty.call(m, "fontSize"))
+                    w.uint32(136).int32(m.fontSize);
+                if (m.isPhotosAutodownloadEnabled != null && Object.hasOwnProperty.call(m, "isPhotosAutodownloadEnabled"))
+                    w.uint32(144).bool(m.isPhotosAutodownloadEnabled);
+                if (m.isAudiosAutodownloadEnabled != null && Object.hasOwnProperty.call(m, "isAudiosAutodownloadEnabled"))
+                    w.uint32(152).bool(m.isAudiosAutodownloadEnabled);
+                if (m.isVideosAutodownloadEnabled != null && Object.hasOwnProperty.call(m, "isVideosAutodownloadEnabled"))
+                    w.uint32(160).bool(m.isVideosAutodownloadEnabled);
+                if (m.isDocumentsAutodownloadEnabled != null && Object.hasOwnProperty.call(m, "isDocumentsAutodownloadEnabled"))
+                    w.uint32(168).bool(m.isDocumentsAutodownloadEnabled);
+                if (m.disableLinkPreviews != null && Object.hasOwnProperty.call(m, "disableLinkPreviews"))
+                    w.uint32(176).bool(m.disableLinkPreviews);
+                if (m.notificationToneId != null && Object.hasOwnProperty.call(m, "notificationToneId"))
+                    w.uint32(184).int32(m.notificationToneId);
+                if (m.mediaUploadQuality != null && Object.hasOwnProperty.call(m, "mediaUploadQuality"))
+                    w.uint32(192).int32(m.mediaUploadQuality);
+                if (m.isSpellCheckEnabled != null && Object.hasOwnProperty.call(m, "isSpellCheckEnabled"))
+                    w.uint32(200).bool(m.isSpellCheckEnabled);
+                if (m.isEnterToSendEnabled != null && Object.hasOwnProperty.call(m, "isEnterToSendEnabled"))
+                    w.uint32(208).bool(m.isEnterToSendEnabled);
+                if (m.isGroupMessageNotificationEnabled != null && Object.hasOwnProperty.call(m, "isGroupMessageNotificationEnabled"))
+                    w.uint32(216).bool(m.isGroupMessageNotificationEnabled);
+                if (m.isGroupReactionsNotificationEnabled != null && Object.hasOwnProperty.call(m, "isGroupReactionsNotificationEnabled"))
+                    w.uint32(224).bool(m.isGroupReactionsNotificationEnabled);
+                if (m.isStatusNotificationEnabled != null && Object.hasOwnProperty.call(m, "isStatusNotificationEnabled"))
+                    w.uint32(232).bool(m.isStatusNotificationEnabled);
+                if (m.statusNotificationToneId != null && Object.hasOwnProperty.call(m, "statusNotificationToneId"))
+                    w.uint32(240).int32(m.statusNotificationToneId);
+                if (m.shouldPlaySoundForCallNotification != null && Object.hasOwnProperty.call(m, "shouldPlaySoundForCallNotification"))
+                    w.uint32(248).bool(m.shouldPlaySoundForCallNotification);
+                if (m.chatThemeId != null && Object.hasOwnProperty.call(m, "chatThemeId"))
+                    w.uint32(258).string(m.chatThemeId);
+                if (m.colorSchemeId != null && Object.hasOwnProperty.call(m, "colorSchemeId"))
+                    w.uint32(266).string(m.colorSchemeId);
+                if (m.stockWallpaperImageId != null && Object.hasOwnProperty.call(m, "stockWallpaperImageId"))
+                    w.uint32(274).string(m.stockWallpaperImageId);
+                if (m.mediaAutoDownloadQuality != null && Object.hasOwnProperty.call(m, "mediaAutoDownloadQuality"))
+                    w.uint32(280).int32(m.mediaAutoDownloadQuality);
+                return w;
+            };
+
+            SettingsSyncAction.decode = function decode(r, l, e, n) {
+                if (!(r instanceof $Reader))
+                    r = $Reader.create(r);
+                if (n === undefined)
+                    n = 0;
+                if (n > $Reader.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var c = l === undefined ? r.len : r.pos + l, m = new $root.proto.SyncActionValue.SettingsSyncAction();
+                while (r.pos < c) {
+                    var t = r.uint32();
+                    if (t === e)
+                        break;
+                    switch (t >>> 3) {
+                    case 1: {
+                            m.startAtLogin = r.bool();
+                            break;
+                        }
+                    case 2: {
+                            m.minimizeToTray = r.bool();
+                            break;
+                        }
+                    case 3: {
+                            m.language = r.string();
+                            break;
+                        }
+                    case 4: {
+                            m.replaceTextWithEmoji = r.bool();
+                            break;
+                        }
+                    case 5: {
+                            m.bannerNotificationDisplayMode = r.int32();
+                            break;
+                        }
+                    case 6: {
+                            m.unreadCounterBadgeDisplayMode = r.int32();
+                            break;
+                        }
+                    case 7: {
+                            m.isMessagesNotificationEnabled = r.bool();
+                            break;
+                        }
+                    case 8: {
+                            m.isCallsNotificationEnabled = r.bool();
+                            break;
+                        }
+                    case 9: {
+                            m.isReactionsNotificationEnabled = r.bool();
+                            break;
+                        }
+                    case 10: {
+                            m.isStatusReactionsNotificationEnabled = r.bool();
+                            break;
+                        }
+                    case 11: {
+                            m.isTextPreviewForNotificationEnabled = r.bool();
+                            break;
+                        }
+                    case 12: {
+                            m.defaultNotificationToneId = r.int32();
+                            break;
+                        }
+                    case 13: {
+                            m.groupDefaultNotificationToneId = r.int32();
+                            break;
+                        }
+                    case 14: {
+                            m.appTheme = r.int32();
+                            break;
+                        }
+                    case 15: {
+                            m.wallpaperId = r.int32();
+                            break;
+                        }
+                    case 16: {
+                            m.isDoodleWallpaperEnabled = r.bool();
+                            break;
+                        }
+                    case 17: {
+                            m.fontSize = r.int32();
+                            break;
+                        }
+                    case 18: {
+                            m.isPhotosAutodownloadEnabled = r.bool();
+                            break;
+                        }
+                    case 19: {
+                            m.isAudiosAutodownloadEnabled = r.bool();
+                            break;
+                        }
+                    case 20: {
+                            m.isVideosAutodownloadEnabled = r.bool();
+                            break;
+                        }
+                    case 21: {
+                            m.isDocumentsAutodownloadEnabled = r.bool();
+                            break;
+                        }
+                    case 22: {
+                            m.disableLinkPreviews = r.bool();
+                            break;
+                        }
+                    case 23: {
+                            m.notificationToneId = r.int32();
+                            break;
+                        }
+                    case 24: {
+                            m.mediaUploadQuality = r.int32();
+                            break;
+                        }
+                    case 25: {
+                            m.isSpellCheckEnabled = r.bool();
+                            break;
+                        }
+                    case 26: {
+                            m.isEnterToSendEnabled = r.bool();
+                            break;
+                        }
+                    case 27: {
+                            m.isGroupMessageNotificationEnabled = r.bool();
+                            break;
+                        }
+                    case 28: {
+                            m.isGroupReactionsNotificationEnabled = r.bool();
+                            break;
+                        }
+                    case 29: {
+                            m.isStatusNotificationEnabled = r.bool();
+                            break;
+                        }
+                    case 30: {
+                            m.statusNotificationToneId = r.int32();
+                            break;
+                        }
+                    case 31: {
+                            m.shouldPlaySoundForCallNotification = r.bool();
+                            break;
+                        }
+                    case 32: {
+                            m.chatThemeId = r.string();
+                            break;
+                        }
+                    case 33: {
+                            m.colorSchemeId = r.string();
+                            break;
+                        }
+                    case 34: {
+                            m.stockWallpaperImageId = r.string();
+                            break;
+                        }
+                    case 35: {
+                            m.mediaAutoDownloadQuality = r.int32();
+                            break;
+                        }
+                    default:
+                        r.skipType(t & 7, n);
+                        break;
+                    }
+                }
+                return m;
+            };
+
+            SettingsSyncAction.fromObject = function fromObject(d, n) {
+                if (d instanceof $root.proto.SyncActionValue.SettingsSyncAction)
+                    return d;
+                if (!$util.isObject(d))
+                    throw TypeError(".proto.SyncActionValue.SettingsSyncAction: object expected");
+                if (n === undefined)
+                    n = 0;
+                if (n > $util.recursionLimit)
+                    throw Error("maximum nesting depth exceeded");
+                var m = new $root.proto.SyncActionValue.SettingsSyncAction();
+                if (d.startAtLogin != null) {
+                    m.startAtLogin = Boolean(d.startAtLogin);
+                }
+                if (d.minimizeToTray != null) {
+                    m.minimizeToTray = Boolean(d.minimizeToTray);
+                }
+                if (d.language != null) {
+                    m.language = String(d.language);
+                }
+                if (d.replaceTextWithEmoji != null) {
+                    m.replaceTextWithEmoji = Boolean(d.replaceTextWithEmoji);
+                }
+                switch (d.bannerNotificationDisplayMode) {
+                default:
+                    if (typeof d.bannerNotificationDisplayMode === "number") {
+                        m.bannerNotificationDisplayMode = d.bannerNotificationDisplayMode;
+                        break;
+                    }
+                    break;
+                case "DISPLAY_MODE_UNKNOWN":
+                case 0:
+                    m.bannerNotificationDisplayMode = 0;
+                    break;
+                case "ALWAYS":
+                case 1:
+                    m.bannerNotificationDisplayMode = 1;
+                    break;
+                case "NEVER":
+                case 2:
+                    m.bannerNotificationDisplayMode = 2;
+                    break;
+                case "ONLY_WHEN_APP_IS_OPEN":
+                case 3:
+                    m.bannerNotificationDisplayMode = 3;
+                    break;
+                }
+                switch (d.unreadCounterBadgeDisplayMode) {
+                default:
+                    if (typeof d.unreadCounterBadgeDisplayMode === "number") {
+                        m.unreadCounterBadgeDisplayMode = d.unreadCounterBadgeDisplayMode;
+                        break;
+                    }
+                    break;
+                case "DISPLAY_MODE_UNKNOWN":
+                case 0:
+                    m.unreadCounterBadgeDisplayMode = 0;
+                    break;
+                case "ALWAYS":
+                case 1:
+                    m.unreadCounterBadgeDisplayMode = 1;
+                    break;
+                case "NEVER":
+                case 2:
+                    m.unreadCounterBadgeDisplayMode = 2;
+                    break;
+                case "ONLY_WHEN_APP_IS_OPEN":
+                case 3:
+                    m.unreadCounterBadgeDisplayMode = 3;
+                    break;
+                }
+                if (d.isMessagesNotificationEnabled != null) {
+                    m.isMessagesNotificationEnabled = Boolean(d.isMessagesNotificationEnabled);
+                }
+                if (d.isCallsNotificationEnabled != null) {
+                    m.isCallsNotificationEnabled = Boolean(d.isCallsNotificationEnabled);
+                }
+                if (d.isReactionsNotificationEnabled != null) {
+                    m.isReactionsNotificationEnabled = Boolean(d.isReactionsNotificationEnabled);
+                }
+                if (d.isStatusReactionsNotificationEnabled != null) {
+                    m.isStatusReactionsNotificationEnabled = Boolean(d.isStatusReactionsNotificationEnabled);
+                }
+                if (d.isTextPreviewForNotificationEnabled != null) {
+                    m.isTextPreviewForNotificationEnabled = Boolean(d.isTextPreviewForNotificationEnabled);
+                }
+                if (d.defaultNotificationToneId != null) {
+                    m.defaultNotificationToneId = d.defaultNotificationToneId | 0;
+                }
+                if (d.groupDefaultNotificationToneId != null) {
+                    m.groupDefaultNotificationToneId = d.groupDefaultNotificationToneId | 0;
+                }
+                if (d.appTheme != null) {
+                    m.appTheme = d.appTheme | 0;
+                }
+                if (d.wallpaperId != null) {
+                    m.wallpaperId = d.wallpaperId | 0;
+                }
+                if (d.isDoodleWallpaperEnabled != null) {
+                    m.isDoodleWallpaperEnabled = Boolean(d.isDoodleWallpaperEnabled);
+                }
+                if (d.fontSize != null) {
+                    m.fontSize = d.fontSize | 0;
+                }
+                if (d.isPhotosAutodownloadEnabled != null) {
+                    m.isPhotosAutodownloadEnabled = Boolean(d.isPhotosAutodownloadEnabled);
+                }
+                if (d.isAudiosAutodownloadEnabled != null) {
+                    m.isAudiosAutodownloadEnabled = Boolean(d.isAudiosAutodownloadEnabled);
+                }
+                if (d.isVideosAutodownloadEnabled != null) {
+                    m.isVideosAutodownloadEnabled = Boolean(d.isVideosAutodownloadEnabled);
+                }
+                if (d.isDocumentsAutodownloadEnabled != null) {
+                    m.isDocumentsAutodownloadEnabled = Boolean(d.isDocumentsAutodownloadEnabled);
+                }
+                if (d.disableLinkPreviews != null) {
+                    m.disableLinkPreviews = Boolean(d.disableLinkPreviews);
+                }
+                if (d.notificationToneId != null) {
+                    m.notificationToneId = d.notificationToneId | 0;
+                }
+                switch (d.mediaUploadQuality) {
+                default:
+                    if (typeof d.mediaUploadQuality === "number") {
+                        m.mediaUploadQuality = d.mediaUploadQuality;
+                        break;
+                    }
+                    break;
+                case "MEDIA_QUALITY_UNKNOWN":
+                case 0:
+                    m.mediaUploadQuality = 0;
+                    break;
+                case "STANDARD":
+                case 1:
+                    m.mediaUploadQuality = 1;
+                    break;
+                case "HD":
+                case 2:
+                    m.mediaUploadQuality = 2;
+                    break;
+                }
+                if (d.isSpellCheckEnabled != null) {
+                    m.isSpellCheckEnabled = Boolean(d.isSpellCheckEnabled);
+                }
+                if (d.isEnterToSendEnabled != null) {
+                    m.isEnterToSendEnabled = Boolean(d.isEnterToSendEnabled);
+                }
+                if (d.isGroupMessageNotificationEnabled != null) {
+                    m.isGroupMessageNotificationEnabled = Boolean(d.isGroupMessageNotificationEnabled);
+                }
+                if (d.isGroupReactionsNotificationEnabled != null) {
+                    m.isGroupReactionsNotificationEnabled = Boolean(d.isGroupReactionsNotificationEnabled);
+                }
+                if (d.isStatusNotificationEnabled != null) {
+                    m.isStatusNotificationEnabled = Boolean(d.isStatusNotificationEnabled);
+                }
+                if (d.statusNotificationToneId != null) {
+                    m.statusNotificationToneId = d.statusNotificationToneId | 0;
+                }
+                if (d.shouldPlaySoundForCallNotification != null) {
+                    m.shouldPlaySoundForCallNotification = Boolean(d.shouldPlaySoundForCallNotification);
+                }
+                if (d.chatThemeId != null) {
+                    m.chatThemeId = String(d.chatThemeId);
+                }
+                if (d.colorSchemeId != null) {
+                    m.colorSchemeId = String(d.colorSchemeId);
+                }
+                if (d.stockWallpaperImageId != null) {
+                    m.stockWallpaperImageId = String(d.stockWallpaperImageId);
+                }
+                switch (d.mediaAutoDownloadQuality) {
+                default:
+                    if (typeof d.mediaAutoDownloadQuality === "number") {
+                        m.mediaAutoDownloadQuality = d.mediaAutoDownloadQuality;
+                        break;
+                    }
+                    break;
+                case "MEDIA_AUTO_DOWNLOAD_QUALITY_UNKNOWN":
+                case 0:
+                    m.mediaAutoDownloadQuality = 0;
+                    break;
+                case "MEDIA_AUTO_DOWNLOAD_QUALITY_STANDARD":
+                case 1:
+                    m.mediaAutoDownloadQuality = 1;
+                    break;
+                case "MEDIA_AUTO_DOWNLOAD_QUALITY_HD":
+                case 2:
+                    m.mediaAutoDownloadQuality = 2;
+                    break;
+                case "MEDIA_AUTO_DOWNLOAD_QUALITY_AUTO":
+                case 3:
+                    m.mediaAutoDownloadQuality = 3;
+                    break;
+                }
+                return m;
+            };
+
+            SettingsSyncAction.toObject = function toObject(m, o, q) {
+                if (!o)
+                    o = {};
+                if (q === undefined)
+                    q = 0;
+                if (q > $util.recursionLimit)
+                    throw Error("max depth exceeded");
+                var d = {};
+                if (m.startAtLogin != null && Object.hasOwnProperty.call(m, "startAtLogin")) {
+                    d.startAtLogin = m.startAtLogin;
+                    if (o.oneofs)
+                        d._startAtLogin = "startAtLogin";
+                }
+                if (m.minimizeToTray != null && Object.hasOwnProperty.call(m, "minimizeToTray")) {
+                    d.minimizeToTray = m.minimizeToTray;
+                    if (o.oneofs)
+                        d._minimizeToTray = "minimizeToTray";
+                }
+                if (m.language != null && Object.hasOwnProperty.call(m, "language")) {
+                    d.language = m.language;
+                    if (o.oneofs)
+                        d._language = "language";
+                }
+                if (m.replaceTextWithEmoji != null && Object.hasOwnProperty.call(m, "replaceTextWithEmoji")) {
+                    d.replaceTextWithEmoji = m.replaceTextWithEmoji;
+                    if (o.oneofs)
+                        d._replaceTextWithEmoji = "replaceTextWithEmoji";
+                }
+                if (m.bannerNotificationDisplayMode != null && Object.hasOwnProperty.call(m, "bannerNotificationDisplayMode")) {
+                    d.bannerNotificationDisplayMode = o.enums === String ? $root.proto.SyncActionValue.SettingsSyncAction.DisplayMode[m.bannerNotificationDisplayMode] === undefined ? m.bannerNotificationDisplayMode : $root.proto.SyncActionValue.SettingsSyncAction.DisplayMode[m.bannerNotificationDisplayMode] : m.bannerNotificationDisplayMode;
+                    if (o.oneofs)
+                        d._bannerNotificationDisplayMode = "bannerNotificationDisplayMode";
+                }
+                if (m.unreadCounterBadgeDisplayMode != null && Object.hasOwnProperty.call(m, "unreadCounterBadgeDisplayMode")) {
+                    d.unreadCounterBadgeDisplayMode = o.enums === String ? $root.proto.SyncActionValue.SettingsSyncAction.DisplayMode[m.unreadCounterBadgeDisplayMode] === undefined ? m.unreadCounterBadgeDisplayMode : $root.proto.SyncActionValue.SettingsSyncAction.DisplayMode[m.unreadCounterBadgeDisplayMode] : m.unreadCounterBadgeDisplayMode;
+                    if (o.oneofs)
+                        d._unreadCounterBadgeDisplayMode = "unreadCounterBadgeDisplayMode";
+                }
+                if (m.isMessagesNotificationEnabled != null && Object.hasOwnProperty.call(m, "isMessagesNotificationEnabled")) {
+                    d.isMessagesNotificationEnabled = m.isMessagesNotificationEnabled;
+                    if (o.oneofs)
+                        d._isMessagesNotificationEnabled = "isMessagesNotificationEnabled";
+                }
+                if (m.isCallsNotificationEnabled != null && Object.hasOwnProperty.call(m, "isCallsNotificationEnabled")) {
+                    d.isCallsNotificationEnabled = m.isCallsNotificationEnabled;
+                    if (o.oneofs)
+                        d._isCallsNotificationEnabled = "isCallsNotificationEnabled";
+                }
+                if (m.isReactionsNotificationEnabled != null && Object.hasOwnProperty.call(m, "isReactionsNotificationEnabled")) {
+                    d.isReactionsNotificationEnabled = m.isReactionsNotificationEnabled;
+                    if (o.oneofs)
+                        d._isReactionsNotificationEnabled = "isReactionsNotificationEnabled";
+                }
+                if (m.isStatusReactionsNotificationEnabled != null && Object.hasOwnProperty.call(m, "isStatusReactionsNotificationEnabled")) {
+                    d.isStatusReactionsNotificationEnabled = m.isStatusReactionsNotificationEnabled;
+                    if (o.oneofs)
+                        d._isStatusReactionsNotificationEnabled = "isStatusReactionsNotificationEnabled";
+                }
+                if (m.isTextPreviewForNotificationEnabled != null && Object.hasOwnProperty.call(m, "isTextPreviewForNotificationEnabled")) {
+                    d.isTextPreviewForNotificationEnabled = m.isTextPreviewForNotificationEnabled;
+                    if (o.oneofs)
+                        d._isTextPreviewForNotificationEnabled = "isTextPreviewForNotificationEnabled";
+                }
+                if (m.defaultNotificationToneId != null && Object.hasOwnProperty.call(m, "defaultNotificationToneId")) {
+                    d.defaultNotificationToneId = m.defaultNotificationToneId;
+                    if (o.oneofs)
+                        d._defaultNotificationToneId = "defaultNotificationToneId";
+                }
+                if (m.groupDefaultNotificationToneId != null && Object.hasOwnProperty.call(m, "groupDefaultNotificationToneId")) {
+                    d.groupDefaultNotificationToneId = m.groupDefaultNotificationToneId;
+                    if (o.oneofs)
+                        d._groupDefaultNotificationToneId = "groupDefaultNotificationToneId";
+                }
+                if (m.appTheme != null && Object.hasOwnProperty.call(m, "appTheme")) {
+                    d.appTheme = m.appTheme;
+                    if (o.oneofs)
+                        d._appTheme = "appTheme";
+                }
+                if (m.wallpaperId != null && Object.hasOwnProperty.call(m, "wallpaperId")) {
+                    d.wallpaperId = m.wallpaperId;
+                    if (o.oneofs)
+                        d._wallpaperId = "wallpaperId";
+                }
+                if (m.isDoodleWallpaperEnabled != null && Object.hasOwnProperty.call(m, "isDoodleWallpaperEnabled")) {
+                    d.isDoodleWallpaperEnabled = m.isDoodleWallpaperEnabled;
+                    if (o.oneofs)
+                        d._isDoodleWallpaperEnabled = "isDoodleWallpaperEnabled";
+                }
+                if (m.fontSize != null && Object.hasOwnProperty.call(m, "fontSize")) {
+                    d.fontSize = m.fontSize;
+                    if (o.oneofs)
+                        d._fontSize = "fontSize";
+                }
+                if (m.isPhotosAutodownloadEnabled != null && Object.hasOwnProperty.call(m, "isPhotosAutodownloadEnabled")) {
+                    d.isPhotosAutodownloadEnabled = m.isPhotosAutodownloadEnabled;
+                    if (o.oneofs)
+                        d._isPhotosAutodownloadEnabled = "isPhotosAutodownloadEnabled";
+                }
+                if (m.isAudiosAutodownloadEnabled != null && Object.hasOwnProperty.call(m, "isAudiosAutodownloadEnabled")) {
+                    d.isAudiosAutodownloadEnabled = m.isAudiosAutodownloadEnabled;
+                    if (o.oneofs)
+                        d._isAudiosAutodownloadEnabled = "isAudiosAutodownloadEnabled";
+                }
+                if (m.isVideosAutodownloadEnabled != null && Object.hasOwnProperty.call(m, "isVideosAutodownloadEnabled")) {
+                    d.isVideosAutodownloadEnabled = m.isVideosAutodownloadEnabled;
+                    if (o.oneofs)
+                        d._isVideosAutodownloadEnabled = "isVideosAutodownloadEnabled";
+                }
+                if (m.isDocumentsAutodownloadEnabled != null && Object.hasOwnProperty.call(m, "isDocumentsAutodownloadEnabled")) {
+                    d.isDocumentsAutodownloadEnabled = m.isDocumentsAutodownloadEnabled;
+                    if (o.oneofs)
+                        d._isDocumentsAutodownloadEnabled = "isDocumentsAutodownloadEnabled";
+                }
+                if (m.disableLinkPreviews != null && Object.hasOwnProperty.call(m, "disableLinkPreviews")) {
+                    d.disableLinkPreviews = m.disableLinkPreviews;
+                    if (o.oneofs)
+                        d._disableLinkPreviews = "disableLinkPreviews";
+                }
+                if (m.notificationToneId != null && Object.hasOwnProperty.call(m, "notificationToneId")) {
+                    d.notificationToneId = m.notificationToneId;
+                    if (o.oneofs)
+                        d._notificationToneId = "notificationToneId";
+                }
+                if (m.mediaUploadQuality != null && Object.hasOwnProperty.call(m, "mediaUploadQuality")) {
+                    d.mediaUploadQuality = o.enums === String ? $root.proto.SyncActionValue.SettingsSyncAction.MediaQualitySetting[m.mediaUploadQuality] === undefined ? m.mediaUploadQuality : $root.proto.SyncActionValue.SettingsSyncAction.MediaQualitySetting[m.mediaUploadQuality] : m.mediaUploadQuality;
+                    if (o.oneofs)
+                        d._mediaUploadQuality = "mediaUploadQuality";
+                }
+                if (m.isSpellCheckEnabled != null && Object.hasOwnProperty.call(m, "isSpellCheckEnabled")) {
+                    d.isSpellCheckEnabled = m.isSpellCheckEnabled;
+                    if (o.oneofs)
+                        d._isSpellCheckEnabled = "isSpellCheckEnabled";
+                }
+                if (m.isEnterToSendEnabled != null && Object.hasOwnProperty.call(m, "isEnterToSendEnabled")) {
+                    d.isEnterToSendEnabled = m.isEnterToSendEnabled;
+                    if (o.oneofs)
+                        d._isEnterToSendEnabled = "isEnterToSendEnabled";
+                }
+                if (m.isGroupMessageNotificationEnabled != null && Object.hasOwnProperty.call(m, "isGroupMessageNotificationEnabled")) {
+                    d.isGroupMessageNotificationEnabled = m.isGroupMessageNotificationEnabled;
+                    if (o.oneofs)
+                        d._isGroupMessageNotificationEnabled = "isGroupMessageNotificationEnabled";
+                }
+                if (m.isGroupReactionsNotificationEnabled != null && Object.hasOwnProperty.call(m, "isGroupReactionsNotificationEnabled")) {
+                    d.isGroupReactionsNotificationEnabled = m.isGroupReactionsNotificationEnabled;
+                    if (o.oneofs)
+                        d._isGroupReactionsNotificationEnabled = "isGroupReactionsNotificationEnabled";
+                }
+                if (m.isStatusNotificationEnabled != null && Object.hasOwnProperty.call(m, "isStatusNotificationEnabled")) {
+                    d.isStatusNotificationEnabled = m.isStatusNotificationEnabled;
+                    if (o.oneofs)
+                        d._isStatusNotificationEnabled = "isStatusNotificationEnabled";
+                }
+                if (m.statusNotificationToneId != null && Object.hasOwnProperty.call(m, "statusNotificationToneId")) {
+                    d.statusNotificationToneId = m.statusNotificationToneId;
+                    if (o.oneofs)
+                        d._statusNotificationToneId = "statusNotificationToneId";
+                }
+                if (m.shouldPlaySoundForCallNotification != null && Object.hasOwnProperty.call(m, "shouldPlaySoundForCallNotification")) {
+                    d.shouldPlaySoundForCallNotification = m.shouldPlaySoundForCallNotification;
+                    if (o.oneofs)
+                        d._shouldPlaySoundForCallNotification = "shouldPlaySoundForCallNotification";
+                }
+                if (m.chatThemeId != null && Object.hasOwnProperty.call(m, "chatThemeId")) {
+                    d.chatThemeId = m.chatThemeId;
+                    if (o.oneofs)
+                        d._chatThemeId = "chatThemeId";
+                }
+                if (m.colorSchemeId != null && Object.hasOwnProperty.call(m, "colorSchemeId")) {
+                    d.colorSchemeId = m.colorSchemeId;
+                    if (o.oneofs)
+                        d._colorSchemeId = "colorSchemeId";
+                }
+                if (m.stockWallpaperImageId != null && Object.hasOwnProperty.call(m, "stockWallpaperImageId")) {
+                    d.stockWallpaperImageId = m.stockWallpaperImageId;
+                    if (o.oneofs)
+                        d._stockWallpaperImageId = "stockWallpaperImageId";
+                }
+                if (m.mediaAutoDownloadQuality != null && Object.hasOwnProperty.call(m, "mediaAutoDownloadQuality")) {
+                    d.mediaAutoDownloadQuality = o.enums === String ? $root.proto.SyncActionValue.SettingsSyncAction.MediaAutoDownloadQualitySetting[m.mediaAutoDownloadQuality] === undefined ? m.mediaAutoDownloadQuality : $root.proto.SyncActionValue.SettingsSyncAction.MediaAutoDownloadQualitySetting[m.mediaAutoDownloadQuality] : m.mediaAutoDownloadQuality;
+                    if (o.oneofs)
+                        d._mediaAutoDownloadQuality = "mediaAutoDownloadQuality";
+                }
+                return d;
+            };
+
+            SettingsSyncAction.prototype.toJSON = function toJSON() {
+                return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            SettingsSyncAction.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                if (typeUrlPrefix === undefined) {
+                    typeUrlPrefix = "type.googleapis.com";
+                }
+                return typeUrlPrefix + "/proto.SyncActionValue.SettingsSyncAction";
+            };
+
+            SettingsSyncAction.DisplayMode = (function() {
+                const valuesById = {}, values = Object.create(valuesById);
+                values[valuesById[0] = "DISPLAY_MODE_UNKNOWN"] = 0;
+                values[valuesById[1] = "ALWAYS"] = 1;
+                values[valuesById[2] = "NEVER"] = 2;
+                values[valuesById[3] = "ONLY_WHEN_APP_IS_OPEN"] = 3;
+                return values;
+            })();
+
+            SettingsSyncAction.MediaQualitySetting = (function() {
+                const valuesById = {}, values = Object.create(valuesById);
+                values[valuesById[0] = "MEDIA_QUALITY_UNKNOWN"] = 0;
+                values[valuesById[1] = "STANDARD"] = 1;
+                values[valuesById[2] = "HD"] = 2;
+                return values;
+            })();
+
+            SettingsSyncAction.SettingKey = (function() {
+                const valuesById = {}, values = Object.create(valuesById);
+                values[valuesById[0] = "SETTING_KEY_UNKNOWN"] = 0;
+                values[valuesById[1] = "START_AT_LOGIN"] = 1;
+                values[valuesById[2] = "MINIMIZE_TO_TRAY"] = 2;
+                values[valuesById[3] = "LANGUAGE"] = 3;
+                values[valuesById[4] = "REPLACE_TEXT_WITH_EMOJI"] = 4;
+                values[valuesById[5] = "BANNER_NOTIFICATION_DISPLAY_MODE"] = 5;
+                values[valuesById[6] = "UNREAD_COUNTER_BADGE_DISPLAY_MODE"] = 6;
+                values[valuesById[7] = "IS_MESSAGES_NOTIFICATION_ENABLED"] = 7;
+                values[valuesById[8] = "IS_CALLS_NOTIFICATION_ENABLED"] = 8;
+                values[valuesById[9] = "IS_REACTIONS_NOTIFICATION_ENABLED"] = 9;
+                values[valuesById[10] = "IS_STATUS_REACTIONS_NOTIFICATION_ENABLED"] = 10;
+                values[valuesById[11] = "IS_TEXT_PREVIEW_FOR_NOTIFICATION_ENABLED"] = 11;
+                values[valuesById[12] = "DEFAULT_NOTIFICATION_TONE_ID"] = 12;
+                values[valuesById[13] = "GROUP_DEFAULT_NOTIFICATION_TONE_ID"] = 13;
+                values[valuesById[14] = "APP_THEME"] = 14;
+                values[valuesById[15] = "WALLPAPER_ID"] = 15;
+                values[valuesById[16] = "IS_DOODLE_WALLPAPER_ENABLED"] = 16;
+                values[valuesById[17] = "FONT_SIZE"] = 17;
+                values[valuesById[18] = "IS_PHOTOS_AUTODOWNLOAD_ENABLED"] = 18;
+                values[valuesById[19] = "IS_AUDIOS_AUTODOWNLOAD_ENABLED"] = 19;
+                values[valuesById[20] = "IS_VIDEOS_AUTODOWNLOAD_ENABLED"] = 20;
+                values[valuesById[21] = "IS_DOCUMENTS_AUTODOWNLOAD_ENABLED"] = 21;
+                values[valuesById[22] = "DISABLE_LINK_PREVIEWS"] = 22;
+                values[valuesById[23] = "NOTIFICATION_TONE_ID"] = 23;
+                values[valuesById[24] = "MEDIA_UPLOAD_QUALITY"] = 24;
+                values[valuesById[25] = "IS_SPELL_CHECK_ENABLED"] = 25;
+                values[valuesById[26] = "IS_ENTER_TO_SEND_ENABLED"] = 26;
+                values[valuesById[27] = "IS_GROUP_MESSAGE_NOTIFICATION_ENABLED"] = 27;
+                values[valuesById[28] = "IS_GROUP_REACTIONS_NOTIFICATION_ENABLED"] = 28;
+                values[valuesById[29] = "IS_STATUS_NOTIFICATION_ENABLED"] = 29;
+                values[valuesById[30] = "STATUS_NOTIFICATION_TONE_ID"] = 30;
+                values[valuesById[31] = "SHOULD_PLAY_SOUND_FOR_CALL_NOTIFICATION"] = 31;
+                values[valuesById[32] = "CHAT_THEME_ID"] = 32;
+                values[valuesById[33] = "COLOR_SCHEME_ID"] = 33;
+                values[valuesById[34] = "STOCK_WALLPAPER_IMAGE_ID"] = 34;
+                return values;
+            })();
+
+            SettingsSyncAction.SettingPlatform = (function() {
+                const valuesById = {}, values = Object.create(valuesById);
+                values[valuesById[0] = "PLATFORM_UNKNOWN"] = 0;
+                values[valuesById[1] = "WEB"] = 1;
+                values[valuesById[2] = "HYBRID"] = 2;
+                values[valuesById[3] = "WINDOWS"] = 3;
+                values[valuesById[4] = "MAC"] = 4;
+                return values;
+            })();
+
+            SettingsSyncAction.MediaAutoDownloadQualitySetting = (function() {
+                const valuesById = {}, values = Object.create(valuesById);
+                values[valuesById[0] = "MEDIA_AUTO_DOWNLOAD_QUALITY_UNKNOWN"] = 0;
+                values[valuesById[1] = "MEDIA_AUTO_DOWNLOAD_QUALITY_STANDARD"] = 1;
+                values[valuesById[2] = "MEDIA_AUTO_DOWNLOAD_QUALITY_HD"] = 2;
+                values[valuesById[3] = "MEDIA_AUTO_DOWNLOAD_QUALITY_AUTO"] = 3;
+                return values;
+            })();
+
+            return SettingsSyncAction;
         })();
 
         SyncActionValue.StarAction = (function() {

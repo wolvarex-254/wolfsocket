@@ -18,6 +18,16 @@ import type { SpamReportOptions, SpamReportResult, SpamReportTargetResult } from
 import { SPAM_FLOWS, SPAM_REPORT_REASONS } from '../Types/Report'
 import type { StickerPack } from '../Types/StickerPack'
 import type { SetUsernameOptions, UsernameSource } from '../Types/Username'
+import type { ChatThemeOptions } from '../Utils/chat-theme'
+import {
+	clearChatTheme,
+	resetDirectChatWallpaper,
+	resetGroupWallpaper,
+	setDirectChatColorScheme,
+	setDirectChatWallpaper,
+	setGroupColorScheme,
+	setGroupWallpaper
+} from '../Utils/chat-theme'
 import {
 	aggregateMessageKeysNotFromMe,
 	assertMediaContent,
@@ -842,7 +852,12 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		}
 
 		await authState.keys.transaction(async () => {
-			const mediaType = getMediaType(normalizeMessageContent(message) || message)
+			const normalized = normalizeMessageContent(message) || message
+			// A chat theme setting is not media, but the server only
+			// applies it when the stanza carries mediatype 'chat_theme'
+			// (plogme's relayMessage does the same).
+			const isChatTheme = normalized.protocolMessage?.type === proto.Message.ProtocolMessage.Type.CHAT_THEME_SETTING
+			const mediaType = isChatTheme ? 'chat_theme' : getMediaType(normalized)
 			if (mediaType) {
 				extraAttrs['mediatype'] = mediaType
 			}
@@ -1338,6 +1353,13 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		const normalizedMessage = normalizeMessageContent(message)
 		if (!normalizedMessage) return 'text'
 
+		// Chat theme settings travel as media-type stanzas with the
+		// 'chat_theme' mediatype marker — without it the server drops
+		// the setting silently (see relayMessage below).
+		if (normalizedMessage.protocolMessage?.type === proto.Message.ProtocolMessage.Type.CHAT_THEME_SETTING) {
+			return 'media'
+		}
+
 		if (normalizedMessage.reactionMessage || normalizedMessage.encReactionMessage) {
 			return 'reaction'
 		}
@@ -1465,6 +1487,13 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		relayMessage,
 		userJid: authState.creds.me?.id,
 		meJid: authState.creds.me?.id
+	}
+
+	const chatThemeDeps = {
+		relayMessage,
+		waUploadToServer,
+		logger,
+		user: authState.creds.me
 	}
 
 	/**
@@ -1967,6 +1996,28 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		getLIDForPN: (pn: string) => signalRepository.lidMapping.getLIDForPN(pn),
 		getLIDsForPNs: (pns: string[]) => signalRepository.lidMapping.getLIDsForPNs(pns),
 		sendStickerPack: (jid: string, pack: StickerPack) => sendStickerPack(jid, pack, stickerPackDeps),
+		setGroupWallpaper: (jid: string, image: Buffer | { url: string } | string | null, options: ChatThemeOptions = {}) =>
+			setGroupWallpaper(chatThemeDeps, jid, image, options),
+		resetGroupWallpaper: (jid: string, options: ChatThemeOptions & { isDoodleEnabled?: boolean } = {}) =>
+			resetGroupWallpaper(chatThemeDeps, jid, options),
+		setGroupColorScheme: (
+			jid: string,
+			colorSchemeId: string,
+			options: ChatThemeOptions & { allowUnverifiedPartialUpdate?: boolean } = {}
+		) => setGroupColorScheme(chatThemeDeps, jid, colorSchemeId, options),
+		setDirectChatWallpaper: (
+			jid: string,
+			image: Buffer | { url: string } | string | null,
+			options: ChatThemeOptions = {}
+		) => setDirectChatWallpaper(chatThemeDeps, jid, image, options),
+		resetDirectChatWallpaper: (jid: string, options: ChatThemeOptions & { isDoodleEnabled?: boolean } = {}) =>
+			resetDirectChatWallpaper(chatThemeDeps, jid, options),
+		setDirectChatColorScheme: (
+			jid: string,
+			colorSchemeId: string,
+			options: ChatThemeOptions & { allowUnverifiedPartialUpdate?: boolean } = {}
+		) => setDirectChatColorScheme(chatThemeDeps, jid, colorSchemeId, options),
+		clearChatTheme: (jid: string, options: ChatThemeOptions = {}) => clearChatTheme(chatThemeDeps, jid, options),
 		requestPayment: (jid: string, options: RequestPaymentOptions) => requestPayment(jid, options, paymentDeps),
 		sendPayment: (jid: string, options: SendPaymentOptions) => sendPayment(jid, options, paymentDeps),
 		declinePaymentRequest: (jid: string, key: WAMessageKey) => declinePaymentRequest(jid, key, paymentDeps),
