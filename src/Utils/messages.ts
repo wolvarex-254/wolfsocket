@@ -990,8 +990,17 @@ export const generateWAMessageContent = async (
 				throw new Boom('quiz correctAnswer must be one of the poll values', { statusCode: 400 })
 			}
 		}
-		if (message.poll.endTime !== undefined && message.poll.endTime <= Date.now() / 1000) {
-			throw new Boom('poll endTime must be in the future', { statusCode: 400 })
+		if (message.poll.endTime !== undefined) {
+			// API takes unix seconds; the proto field is milliseconds. A value
+			// this large is a millisecond timestamp passed by mistake — sending
+			// it raw (or multiplying it) lands the close date absurdly far out,
+			// and seconds sent raw render as already ended (Jan 1970 + ~20 days).
+			if (message.poll.endTime > 4_100_000_000) {
+				throw new Boom('poll endTime must be unix seconds, not milliseconds', { statusCode: 400 })
+			}
+			if (message.poll.endTime <= Date.now() / 1000) {
+				throw new Boom('poll endTime must be in the future', { statusCode: 400 })
+			}
 		}
 
 		m.messageContextInfo = {
@@ -1015,7 +1024,8 @@ export const generateWAMessageContent = async (
 			pollContentType: contentType && proto.Message.PollContentType[contentType],
 			pollType,
 			correctAnswer: message.poll.correctAnswer ? { optionName: message.poll.correctAnswer } : undefined,
-			endTime: message.poll.endTime,
+			// proto endTime is unix milliseconds; the API takes seconds
+			endTime: message.poll.endTime !== undefined ? message.poll.endTime * 1000 : undefined,
 			hideParticipantName: message.poll.hideParticipantName,
 			allowAddOption: message.poll.allowAddOption,
 			options: message.poll.values.map((optionName, index) => {
@@ -1032,6 +1042,13 @@ export const generateWAMessageContent = async (
 		if (message.poll.toAnnouncementGroup) {
 			// poll v2 is for community announcement groups (single select and multiple)
 			m.pollCreationMessageV2 = pollCreationMessage
+		} else if (
+			pollType !== proto.Message.PollType.QUIZ &&
+			(message.poll.endTime !== undefined || message.poll.hideParticipantName || message.poll.allowAddOption)
+		) {
+			// WhatsApp sends timed / hidden-voter / add-option polls as v6;
+			// older slots render the endTime as already ended
+			m.pollCreationMessageV6 = pollCreationMessage
 		} else {
 			if (message.poll.selectableCount === 1 || contentType === 'IMAGE') {
 				// WA Web uses v3 for single-select and image polls.

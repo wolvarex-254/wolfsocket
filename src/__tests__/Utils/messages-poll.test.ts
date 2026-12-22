@@ -126,10 +126,14 @@ describe('generateWAMessageContent timed polls', () => {
 		messageSecret: SECRET
 	}
 
-	it('carries endTime, hideParticipantName and allowAddOption', async () => {
+	it('routes to pollCreationMessageV6 with endTime converted to milliseconds', async () => {
 		const m = await generateWAMessageContent({ poll: timed }, OPTS)
-		const c = m.pollCreationMessageV3
-		expect(Number(c?.endTime)).toBe(future)
+		const c = m.pollCreationMessageV6
+		expect(c).toBeTruthy()
+		expect(m.pollCreationMessageV3).toBeFalsy()
+		// API takes unix seconds; the proto field is milliseconds — seconds
+		// sent raw render as a poll that already ended
+		expect(Number(c?.endTime)).toBe(future * 1000)
 		expect(c?.hideParticipantName).toBe(true)
 		expect(c?.allowAddOption).toBe(false)
 	})
@@ -137,15 +141,41 @@ describe('generateWAMessageContent timed polls', () => {
 	it('survives a wire round-trip', async () => {
 		const m = await generateWAMessageContent({ poll: timed }, OPTS)
 		const decoded = wireRoundTrip(m)
-		expect(Number(decoded.pollCreationMessageV3?.endTime)).toBe(future)
-		expect(decoded.pollCreationMessageV3?.hideParticipantName).toBe(true)
-		expect(decoded.pollCreationMessageV3?.allowAddOption).toBe(false)
+		expect(Number(decoded.pollCreationMessageV6?.endTime)).toBe(future * 1000)
+		expect(decoded.pollCreationMessageV6?.hideParticipantName).toBe(true)
+		expect(decoded.pollCreationMessageV6?.allowAddOption).toBe(false)
+	})
+
+	it('routes hideParticipantName-only and allowAddOption-only polls to V6', async () => {
+		const { endTime: _endTime, ...noEnd } = timed
+		const hidden = await generateWAMessageContent({ poll: { ...noEnd, allowAddOption: false } }, OPTS)
+		expect(hidden.pollCreationMessageV6?.hideParticipantName).toBe(true)
+		const addable = await generateWAMessageContent(
+			{ poll: { ...noEnd, hideParticipantName: false, allowAddOption: true } },
+			OPTS
+		)
+		expect(addable.pollCreationMessageV6?.allowAddOption).toBe(true)
+	})
+
+	it('keeps a plain single-select poll on V3', async () => {
+		const m = await generateWAMessageContent(
+			{ poll: { name: 'Plain?', values: ['Yes', 'No'], selectableOptionsCount: 1, messageSecret: SECRET } },
+			OPTS
+		)
+		expect(m.pollCreationMessageV3).toBeTruthy()
+		expect(m.pollCreationMessageV6).toBeFalsy()
 	})
 
 	it('rejects an endTime in the past', async () => {
 		await expect(
 			generateWAMessageContent({ poll: { ...timed, endTime: Math.floor(Date.now() / 1000) - 10 } }, OPTS)
 		).rejects.toThrow('poll endTime must be in the future')
+	})
+
+	it('rejects an endTime passed in milliseconds', async () => {
+		await expect(generateWAMessageContent({ poll: { ...timed, endTime: future * 1000 } }, OPTS)).rejects.toThrow(
+			'poll endTime must be unix seconds, not milliseconds'
+		)
 	})
 })
 

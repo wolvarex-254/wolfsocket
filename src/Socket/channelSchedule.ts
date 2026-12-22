@@ -196,6 +196,8 @@ const getScheduledMessageType = (message: proto.IMessage): string => {
 		normalized.pollCreationMessage ||
 		normalized.pollCreationMessageV2 ||
 		normalized.pollCreationMessageV3 ||
+		normalized.pollCreationMessageV5 ||
+		normalized.pollCreationMessageV6 ||
 		normalized.pollUpdateMessage ||
 		normalized.pollAddOptionMessage
 	) {

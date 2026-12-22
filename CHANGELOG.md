@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.8 (2026-12-22) — timed poll endTime fix
+
+Live report 2026-12-22: a timed poll sent with `endTime` an hour out
+rendered as already ended on the phone.
+
+- **Proto `endTime` is unix milliseconds; the API takes seconds.** The
+  seconds value was passed to the wire raw, landing the close time in
+  January 1970. `generateWAMessageContent` now multiplies by 1000.
+  Passing milliseconds to the API is rejected with a Boom 400
+  (`poll endTime must be unix seconds, not milliseconds`) instead of
+  silently producing a close date millennia out; the future check stays
+  in seconds.
+- **Timed / hidden-voter / add-option polls route to
+  `pollCreationMessageV6`**, the slot WhatsApp itself uses for them
+  (receive/decode already handled V6). Quiz polls keep their slot,
+  plain single-select stays V3, announcement-group stays V2.
+- Scheduled channel posts now also recognise V5/V6 polls as polls.
+
 ## 1.1.7 (2026-12-22) — Meta AI group helpers
 
 Community-proven shape, live-checked 2026-12-22: adding Meta AI to a
