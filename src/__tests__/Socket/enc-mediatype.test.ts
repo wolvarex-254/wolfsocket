@@ -161,6 +161,27 @@ describe('<enc mediatype> of wrapped messages', () => {
 	})
 })
 
+// group status posts wrap the real content in groupStatusMessageV2; the enc
+// mediatype must come from the inner media, same as a plain send
+describe('group status stanza', () => {
+	it.each([
+		['an image', { groupStatusMessageV2: { message: image } }, 'image'],
+		['a video', { groupStatusMessageV2: { message: video } }, 'video'],
+		['a voice note', { groupStatusMessageV2: { message: { audioMessage: { ptt: true } } } }, 'ptt'],
+		['a view once image', { groupStatusMessageV2: { message: { viewOnceMessage: { message: image } } } }, 'image'],
+		['an image (legacy wrapper)', { groupStatusMessage: { message: image } }, 'image']
+	])('is sent as media with the inner mediatype for %s', async (_, message, mediatype) => {
+		const stanza = await relay(message)
+		expect(stanza.attrs.type).toBe('media')
+		expect(new Set(encMediaTypes(stanza))).toEqual(new Set([mediatype]))
+	})
+
+	it('leaves mediatype out for a text group status', async () => {
+		const stanza = await relay({ groupStatusMessageV2: { message: { extendedTextMessage: { text: 'hi' } } } })
+		expect(encMediaTypes(stanza).every(type => type === undefined)).toBe(true)
+	})
+})
+
 // wolfsocket: the server silently drops CHAT_THEME_SETTING unless the stanza is
 // type media with <enc mediatype="chat_theme"> (fix 8d50e680, dropped in the
 // 7.3.0 rebase and restored for 1.1.3 — live-verified 2026-11-28)

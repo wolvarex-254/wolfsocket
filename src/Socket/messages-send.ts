@@ -328,7 +328,11 @@ const getEncMediaType = (message: proto.IMessage | null | undefined, depth = 0):
 		message.spoilerMessage ||
 		message.botInvokeMessage ||
 		message.associatedChildMessage ||
-		message.pollCreationOptionImageMessage
+		message.pollCreationOptionImageMessage ||
+		// group status posts wrap the real content; without unwrapping, media
+		// group statuses go out with no mediatype and risk a silent server drop
+		message.groupStatusMessage ||
+		message.groupStatusMessageV2
 	if (wrapped) {
 		return getEncMediaType(wrapped.message, depth + 1)
 	}

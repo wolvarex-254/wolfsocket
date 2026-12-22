@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.2**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.4**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 

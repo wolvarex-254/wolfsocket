@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.4 (2026-12-22) — group status media envelope fix
+
+- **Media group statuses sent without `<enc mediatype>` — fixed.**
+  `getEncMediaType` did not unwrap `groupStatusMessageV2` (or the legacy
+  `groupStatusMessage`), so image/video/audio group status posts went out
+  with no mediatype marker — the same silent-drop risk class as the 1.1.3
+  chat theme fix. The wrapper is now unwrapped like view-once/ephemeral,
+  so the inner media type (`image`, `video`, `ptt`, ...) is stamped on
+  the `<enc>`; stanza type was already `media` via
+  `normalizeMessageContent`. Regression tests in
+  `src/__tests__/Socket/enc-mediatype.test.ts`.
+
 ## 1.1.3 (2026-12-22) — chat theme envelope fix
 
 - **Chat themes/wallpapers silently dropped after the 1.1.2 rebase —
