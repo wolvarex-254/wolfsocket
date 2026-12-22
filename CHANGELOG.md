@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.1.2 (2026-12-22) — rebase onto upstream Baileys v7.3.0
+
+wolfsocket's custom features replayed onto upstream **Baileys v7.3.0**
+(latest tag at rebase time), replacing the 7.0.0-rc-era base.
+
+Upstream gains now included: libsignal 7 (Rust core), baileys-core,
+protococktail protocol package, `setCallStanzaHandler` (wolfcall hook),
+message-secret storage, channel/status reactions, keep-alive and retry
+fixes, large-group non-blocking sends, LID key caching, app-state sync
+fix, socket lifecycle (`autoConnect`, `connect`/`disconnect`/`destroy`),
+`useSqliteAuthState` (multi-file auth state still exported), scheduled
+messages, username suite, sticker packs, group history, and the
+v7.0.2 + v7.2.2 security fixes.
+
+wolfsocket customs preserved: chat themes/wallpapers, view-once
+helpers, markdown tables + article card, channel status suite +
+`newsletter.status` event, channel scheduling, channel poll votes,
+newsletter directory, spam reporting, payments, chat wrappers
+(clear/delete/pin/archive, privacy, status distribution), sync-key
+auto-resolver, pin/unpin, personal/close-friends status helpers.
+`sendGroupStatus()` and `sendStickerPack()` are now aliases over
+upstream's group-status option and sticker-pack content; older
+username method names alias upstream's username suite.
+
+Breaking / consumer notes:
+- `buttonsMessage` sending is rejected upstream (400 since v7.2.4) —
+  move to `replyButtons` / interactive content.
+- `useMultiFileAuthState` is deprecated upstream but still exported.
+- `sendStickerPack` maps onto upstream sticker-pack options:
+  `trayIcon` becomes the cover; `origin`, `caption`, per-sticker
+  `fileName`/`isAnimated`/`isLottie`/`mimetype` are not carried over,
+  and `publisher` is required by upstream validation.
+- `findUserByUsername` now resolves via upstream `resolveUsername`
+  and returns `{ jid: lid, contact: false }`.
+- Dependencies changed: `libsignal` ^7.0.1, `baileys-core` ^0.6.1,
+  `protococktail` ^3.1058448691.0; `music-metadata` and
+  `whatsapp-rust-bridge` dropped (upstream audio handling).
+
 ## 1.1.1 (2026-12-22) — security patch release
 
 Backports the upstream Baileys **v7.0.2 security fixes** and the v7.2.1

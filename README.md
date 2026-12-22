@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.0**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys). It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.2**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 
@@ -413,17 +413,20 @@ These fields do not convert a WebP file into WhatsApp's signed premium `applicat
 - Exports `parseMarkdownTables()` and `markdownToAIRichResponse()`.
 - Supports enhanced sticker protobuf fields.
 - Fixes media stanza detection required by group-status messages.
+- Channel status suite: `sendChannelStatus()`, `newsletterSendStatus()` (with server-id echo), `newsletterReactStatus()`, `newsletterFetchStatus()` and responses, plus the `newsletter.status` event.
+- Channel scheduling (`newsletterScheduleChannelPost()` and friends), channel poll votes (`newsletterSendPollVote()`), and newsletter directory search/list.
+- Spam reporting (`reportSpam()` and per-target variants), payments (`requestPayment()`, `sendPayment()`, invites), and chat wrappers (`clearChat()`, `deleteChat()`, `pinChat()`, `updatePrivacySettings()`, `updateStatusDistributionMode()`).
+- Username extras (`checkUsernameMulti()`, `getUsernameRecommendations()`) on top of upstream's username suite; wolfsocket's older username names remain as aliases.
+- `sendGroupStatus()` and `sendStickerPack()` remain, now aliased onto upstream's group-status send option and sticker-pack content.
 
 All other standard Baileys APIs remain available.
 
 ## Security
 
-**1.1.1 is a security patch release — please upgrade.** It backports the
-upstream Baileys v7.0.2 security fixes (Curve.verify signature check,
-Noise certificate-chain verification, retry-receipt own-message filter,
-stanza-handler crash isolation, media host/MAC validation, link-preview
-SSRF guards, auth-path sanitization) and requires libsignal ≥ 6.0.1.
-See [CHANGELOG.md](./CHANGELOG.md) for the full list.
+**1.1.2 rebases wolfsocket onto upstream Baileys v7.3.0** (libsignal 7,
+baileys-core, protococktail), including the v7.0.2 and v7.2.2 security
+fixes. 1.1.1 was the security patch release on the old base.
+See [CHANGELOG.md](./CHANGELOG.md) for details and breaking changes.
 
 ## License
 
