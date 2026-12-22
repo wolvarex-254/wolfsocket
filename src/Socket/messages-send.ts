@@ -651,6 +651,24 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 		return didFetchNewSession
 	}
 
+	/**
+	 * Fetches the missing sessions before a fan-out without failing the send when WhatsApp refuses the keys of
+	 * some devices (a removed companion still in the device cache gets an <error> in its <user>). Like
+	 * WAWebSendMsgCreateFanoutStanza, which logs a failed ensureE2ESessions and goes on, devices left without a
+	 * session fail to encrypt and are dropped from the fan-out. Returns the fetch error, so a send that then
+	 * reaches no device fails with it.
+	 * (Upstream Baileys 8cdd0471, v7.2.1.)
+	 */
+	const assertSessionsForSend = async (jids: string[]) => {
+		try {
+			await assertSessions(jids)
+			return undefined
+		} catch (err) {
+			logger.warn({ err, count: jids.length }, 'could not fetch every session, sending to the devices that have one')
+			return err
+		}
+	}
+
 	const sendPeerMessage = async (protocolMessage: proto.IMessage['protocolMessage']): Promise<string> => {
 		if (!authState.creds.me?.id) {
 			throw new Boom('Not authenticated')
@@ -978,10 +996,24 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 						}
 					}
 
-					const senderKeySessionTargets = senderKeyRecipients
-					await assertSessions(senderKeySessionTargets)
+					const anyDeviceHasKey = devices.some(device => !!senderKeyMap[device.jid])
+					const sessionError = await assertSessionsForSend(senderKeyRecipients)
 
-					const result = await createParticipantNodes(senderKeyRecipients, senderKeyMsg, extraAttrs)
+					// devices that got no sender key stay out of sender-key-memory, so a later send keys them
+					const result = await createParticipantNodes(senderKeyRecipients, senderKeyMsg, extraAttrs).catch(
+						(err: unknown) => {
+							// with no device able to decrypt the skmsg, the send has failed
+							if (!anyDeviceHasKey) {
+								throw sessionError ?? err
+							}
+
+							logger.warn(
+								{ err, count: senderKeyRecipients.length },
+								'could not send the sender key to any new device'
+							)
+							return { nodes: [] as BinaryNode[], shouldIncludeDeviceIdentity: false }
+						}
+					)
 					shouldIncludeDeviceIdentity = shouldIncludeDeviceIdentity || result.shouldIncludeDeviceIdentity
 
 					participants.push(...result.nodes)
@@ -1087,7 +1119,7 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 					allRecipients.push(jid)
 				}
 
-				await assertSessions(allRecipients)
+				const sessionError = await assertSessionsForSend(allRecipients)
 
 				const [
 					{ nodes: meNodes, shouldIncludeDeviceIdentity: s1 },
@@ -1096,7 +1128,9 @@ export const makeMessagesSocket = (config: SocketConfig) => {
 					// For own devices: use DSM if available (1:1 chats only)
 					createParticipantNodes(meRecipients, meMsg || message, extraAttrs),
 					createParticipantNodes(otherRecipients, message, extraAttrs, meMsg)
-				])
+				]).catch((err: unknown) => {
+					throw sessionError ?? err
+				})
 				participants.push(...meNodes)
 				participants.push(...otherNodes)
 

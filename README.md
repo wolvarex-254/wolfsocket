@@ -416,6 +416,15 @@ These fields do not convert a WebP file into WhatsApp's signed premium `applicat
 
 All other standard Baileys APIs remain available.
 
+## Security
+
+**1.1.1 is a security patch release — please upgrade.** It backports the
+upstream Baileys v7.0.2 security fixes (Curve.verify signature check,
+Noise certificate-chain verification, retry-receipt own-message filter,
+stanza-handler crash isolation, media host/MAC validation, link-preview
+SSRF guards, auth-path sanitization) and requires libsignal ≥ 6.0.1.
+See [CHANGELOG.md](./CHANGELOG.md) for the full list.
+
 ## License
 
 MIT. See [LICENSE](./LICENSE). The original Baileys copyright notice is preserved. Modifications by Briton Kiplangat (Silent Wolf) / WOLF TECH are licensed under the same terms.
