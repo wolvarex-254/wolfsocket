@@ -18,6 +18,7 @@ import type {
 	SendGroupHistoryOptions,
 	SendGroupHistoryResult,
 	SocketConfig,
+	StickerReactOptions,
 	WAMessage,
 	WAMessageKey
 } from '../Types'
@@ -3101,6 +3102,18 @@ export const makeMessagesSocket = (
 					throw new Boom('Use either association or albumParentKey', { statusCode: 400 })
 				}
 
+				const stickerReactKey = 'stickerReact' in content ? content.stickerReact?.key : undefined
+				if (stickerReactKey && (association || albumParentKey)) {
+					throw new Boom('stickerReact already carries its STICKER_ANNOTATION association', { statusCode: 400 })
+				}
+
+				if (
+					typeof stickerReactKey?.remoteJid === 'string' &&
+					jidNormalizedUser(stickerReactKey.remoteJid) !== jidNormalizedUser(jid)
+				) {
+					throw new Boom('Sticker reaction key must match the destination chat', { statusCode: 400 })
+				}
+
 				const parent = association?.parent
 				const parentKey = parent ? ('key' in parent ? parent.key : parent) : albumParentKey
 				let associationType: number | undefined
@@ -3212,6 +3225,7 @@ export const makeMessagesSocket = (
 						isEditMsg ||
 						association ||
 						albumParentKey ||
+						stickerReactKey ||
 						options.groupStatus ||
 						statusMentions.length ||
 						options.broadcast
@@ -3510,6 +3524,16 @@ export const makeMessagesSocket = (
 		})
 	}
 
+	/** wolfsocket: react to a message with a sticker (STICKER_ANNOTATION association) */
+	const sendStickerReaction = async (
+		jid: string,
+		key: WAMessageKey,
+		sticker: StickerReactOptions['sticker'],
+		options: Omit<StickerReactOptions, 'key' | 'sticker'> = {}
+	) => {
+		return sendMessage(jid, { stickerReact: { key, sticker, ...options } })
+	}
+
 	return {
 		...sockWithMessages,
 		sendPeerMessage,
@@ -3522,6 +3546,7 @@ export const makeMessagesSocket = (
 		markStatusViewed,
 		reactToStatus,
 		sendPollVote,
+		sendStickerReaction,
 		/** wolfsocket alias over upstream groupStatus send option */
 		sendGroupStatus: (
 			jid: string,

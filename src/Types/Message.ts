@@ -285,6 +285,23 @@ type AssociableMessage = {
 	association?: { type: WAMessageAssociationType; parent: WAMessageKey | WAMessage }
 }
 
+/**
+ * wolfsocket: react to a message with a sticker. Sent as a `stickerMessage`
+ * carrying a `STICKER_ANNOTATION` (11) message association whose
+ * `parentMessageKey` is `key`, the shape WhatsApp itself uses for sticker
+ * reactions. The sticker is a regular WebP upload, same as sticker content.
+ */
+export type StickerReactOptions = {
+	/** key of the message being reacted to */
+	key: WAMessageKey
+	sticker: WAMediaUpload
+	isAnimated?: boolean
+	isAiSticker?: boolean
+	isAvatar?: boolean
+	isLottie?: boolean
+	accessibilityLabel?: string
+} & WithDimensions
+
 export type AnyMediaMessageContent = (
 	| ({
 			image: WAMediaUpload
@@ -556,6 +573,10 @@ export type AnyRegularMessageContent = (
 			location: WALocationMessage
 	  }
 	| { react: proto.Message.IReactionMessage }
+	| {
+			/** wolfsocket: react to a message with a sticker (STICKER_ANNOTATION association) */
+			stickerReact: StickerReactOptions
+	  }
 	| {
 			buttonReply: ButtonReplyInfo
 			type: 'template' | 'plain'

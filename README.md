@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.7**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.9**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 
@@ -425,6 +425,18 @@ await sock.sendMessage(jid, { sticker: webpBuffer, sound: opusBuffer })
 ```
 
 The sticker must be a real WebP (static or animated both work) and the sound Ogg Opus or MP4/M4A, at most 1 MB and 30 seconds. A PNG/JPEG sticker is rejected with a 400 before upload — WhatsApp only renders WebP stickers, so a renamed PNG would arrive broken with no sound. Dimensions are read from the WebP header when not set. Not available in channels, statuses or bot chats.
+
+### Sticker reactions
+
+React to a message with a sticker instead of an emoji. On the wire it is a plain `stickerMessage` whose `messageContextInfo` carries a `STICKER_ANNOTATION` (11) message association pointing at the reacted-to message — the shape WhatsApp itself uses.
+
+```js
+await sock.sendStickerReaction(jid, message.key, webpBuffer)
+// or the content form:
+await sock.sendMessage(jid, { stickerReact: { key: message.key, sticker: webpBuffer } })
+```
+
+The sticker takes the same enhanced fields as sticker content (`isAnimated`, `isAiSticker`, `accessibilityLabel`, dimensions). The key's chat must match the destination. Incoming sticker reactions arrive as ordinary sticker messages; read the target from `message.messageContextInfo.messageAssociation.parentMessageKey` when `associationType` is 11.
 
 ### Copy-code offer cards
 

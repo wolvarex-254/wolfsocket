@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.9 (2026-12-22) — sticker reactions
+
+Community-proven shape: a sticker reaction is a plain `stickerMessage`
+whose `messageContextInfo` carries a `STICKER_ANNOTATION` (11) message
+association with `parentMessageKey` pointing at the reacted-to message.
+There is no dedicated proto slot for it.
+
+- **`sock.sendStickerReaction(jid, key, sticker, options?)`** and the
+  content form **`sendMessage(jid, { stickerReact: { key, sticker } })`**
+  (new `StickerReactOptions` type). The sticker is a regular WebP upload
+  and takes the enhanced sticker fields (`isAnimated`, `isAiSticker`,
+  `isAvatar`, `isLottie`, `accessibilityLabel`, dimensions).
+- Guards: a missing parent key id, a key whose chat does not match the
+  destination, combining `stickerReact` with an explicit `association` /
+  `albumParentKey`, and scheduling a sticker reaction all throw Boom 400
+  before anything is sent.
+- Receive side needed no change: incoming sticker annotations decode as
+  ordinary sticker messages with the association preserved on
+  `messageContextInfo` (round-trip covered by tests).
+
 ## 1.1.8 (2026-12-22) — timed poll endTime fix
 
 Live report 2026-12-22: a timed poll sent with `endTime` an hour out

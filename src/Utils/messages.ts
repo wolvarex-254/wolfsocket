@@ -1098,6 +1098,23 @@ export const generateWAMessageContent = async (
 				initiatedByMe: true
 			}
 		}
+	} else if (hasNonNullishProperty(message, 'stickerReact')) {
+		// wolfsocket: a sticker reaction is a plain stickerMessage whose
+		// messageContextInfo carries a STICKER_ANNOTATION (11) association
+		// pointing at the reacted-to message; there is no dedicated proto slot
+		const { key, ...sticker } = message.stickerReact
+		if (!key?.id) {
+			throw new Boom('stickerReact needs the key of the message being reacted to', { statusCode: 400 })
+		}
+
+		m = await prepareWAMessageMedia(sticker, options)
+		m.messageContextInfo = {
+			...m.messageContextInfo,
+			messageAssociation: {
+				associationType: WAProto.MessageAssociation.AssociationType.STICKER_ANNOTATION,
+				parentMessageKey: key
+			}
+		}
 	} else if (hasNonNullishProperty(message, 'stickerPack')) {
 		m.stickerPackMessage = await prepareStickerPackMessage(message.stickerPack, options)
 	} else if (hasNonNullishProperty(message, 'sticker') && message.sound) {
