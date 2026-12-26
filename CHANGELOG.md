@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.10 (2026-12-26) — jimp peer fix, sticker-annotation meta, linkedText
+
+- **Fresh installs fixed:** optional peer `jimp` widened from `^1.6.1`
+  to `^0.16.13 || ^1.6.1`. Bots on classic jimp 0.16 hit `ERESOLVE`
+  on panel installs and crashed with missing modules; no
+  `--legacy-peer-deps` needed anymore.
+- **Sticker reactions render:** relay stanza now carries
+  `<meta message_association_type="sticker_annotation"/>` — without it
+  the phone silently drops the annotation.
+- **`linkedText` (experimental):**
+  `sendMessage(jid, { linkedText: 'Visit [ProwlPay](https://prowlpay.co.ke) for more info' })`
+  renders the label as a blue clickable link on Android via the AI
+  rich-response envelope; WhatsApp Web shows the raw Markdown.
+
 ## 1.1.9 (2026-12-22) — sticker reactions
 
 Community-proven shape: a sticker reaction is a plain `stickerMessage`

@@ -96,13 +96,11 @@ export const parseMarkdownTables = (
 	return submessages
 }
 
-/** Build the native rich-response payload used by WhatsApp's table renderer. */
-export const markdownToAIRichResponse = (
-	markdown: string,
-	options: MarkdownTableOptions = {}
+const richResponseEnvelope = (
+	submessages: proto.IAIRichResponseSubMessage[]
 ): proto.IAIRichResponseMessage => ({
 	messageType: 1,
-	submessages: parseMarkdownTables(markdown, options),
+	submessages,
 	contextInfo: {
 		forwardingScore: 1,
 		isForwarded: true,
@@ -110,3 +108,37 @@ export const markdownToAIRichResponse = (
 		forwardOrigin: 4
 	}
 })
+
+/** Build the native rich-response payload used by WhatsApp's table renderer. */
+export const markdownToAIRichResponse = (
+	markdown: string,
+	options: MarkdownTableOptions = {}
+): proto.IAIRichResponseMessage => richResponseEnvelope(parseMarkdownTables(markdown, options))
+
+const MARKDOWN_LINK = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g
+
+/**
+ * Build a rich-response text payload whose Markdown links
+ * (`[ProwlPay](https://prowlpay.co.ke)`) WhatsApp's AI renderer shows as
+ * blue clickable text. ExtendedTextMessage has no inline-link entity, so a
+ * normal text message can only auto-link a visible URL; this reuses the
+ * bot-forwarded rich-response envelope the table renderer already sends.
+ * Rendering from a normal number is client-gated and must be phone-tested.
+ */
+export const linkedTextToAIRichResponse = (text: string): proto.IAIRichResponseMessage => {
+	if (typeof text !== 'string' || !text.trim()) {
+		throw new TypeError('linkedText must be a non-empty string')
+	}
+
+	const links = [...text.matchAll(MARKDOWN_LINK)]
+	if (!links.length) {
+		throw new TypeError('linkedText must contain a Markdown link like [ProwlPay](https://prowlpay.co.ke)')
+	}
+
+	for (const [, , url] of links) {
+		// throws on a malformed URL instead of sending a dead link
+		new URL(url!)
+	}
+
+	return richResponseEnvelope([{ messageType: 2, messageText: text }])
+}

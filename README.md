@@ -1,6 +1,6 @@
 # wolfsocket
 
-`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.9**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
+`wolfsocket` is a WhatsApp Web library maintained by **WOLF TECH** (version **1.1.10**), forked from [Baileys](https://github.com/WhiskeySockets/Baileys) **v7.3.0**. It keeps the upstream API and adds the pieces bots actually need on top: view-once downloads, app-state patches (mute, archive, pin) that work with the phone's sync key, chat themes and wallpapers, group-status messages, enhanced sticker fields, and native WhatsApp table rendering for Markdown AI responses.
 
 ## Installation
 
@@ -8,7 +8,7 @@
 npm install wolfsocket
 ```
 
-The package is ESM and requires Node.js 20 or newer.
+The package is ESM and requires Node.js 20 or newer. Optional peer `jimp` accepts both `^0.16.13` (bots on the classic API) and `^1.6.1`, so fresh installs no longer need `--legacy-peer-deps`.
 
 ## Quick start
 
@@ -437,6 +437,16 @@ await sock.sendMessage(jid, { stickerReact: { key: message.key, sticker: webpBuf
 ```
 
 The sticker takes the same enhanced fields as sticker content (`isAnimated`, `isAiSticker`, `accessibilityLabel`, dimensions). The key's chat must match the destination. Incoming sticker reactions arrive as ordinary sticker messages; read the target from `message.messageContextInfo.messageAssociation.parentMessageKey` when `associationType` is 11.
+
+### Linked text (experimental)
+
+Blue clickable label with a hidden URL, via the AI rich-response envelope:
+
+```js
+await sock.sendMessage(jid, { linkedText: 'Visit [ProwlPay](https://prowlpay.co.ke) for more info' })
+```
+
+Android renders `ProwlPay` blue and clickable; WhatsApp Web shows the raw Markdown. There is no true inline-link entity for normal numbers — this is client-gated rendering, so treat it as experimental.
 
 ### Copy-code offer cards
 

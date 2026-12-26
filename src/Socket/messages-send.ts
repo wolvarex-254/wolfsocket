@@ -1397,6 +1397,14 @@ export const makeMessagesSocket = (
 				binaryNodeContent.push({ tag: 'meta', attrs: { message_association_type: 'hd_image_dual_upload' } })
 			}
 
+			// Sticker annotations need the association named on the stanza too,
+			// like HD/media-poll children: with only the protobuf association the
+			// child is accepted but never attaches to the parent on phones
+			// (live: sendStickerReaction applied, nothing rendered on target).
+			if (associationType === AssociationType.STICKER_ANNOTATION) {
+				binaryNodeContent.push({ tag: 'meta', attrs: { message_association_type: 'sticker_annotation' } })
+			}
+
 			// WA Web marks view once media on the stanza too, not only in the protobuf (WAWebSendMsgMetaNode)
 			if (isViewOnceMedia(message)) {
 				binaryNodeContent.push({ tag: 'meta', attrs: { view_once: 'true' } })

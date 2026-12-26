@@ -84,6 +84,14 @@ describe('sticker reactions', () => {
 			remoteJid: group,
 			id: 'parent'
 		})
+
+		// the stanza must name the association too (like HD/media-poll
+		// children); protobuf-only annotations never attach on phones
+		const stanza = sendNode.mock.calls.at(-1)?.[0]
+		const meta = Array.isArray(stanza?.content)
+			? stanza.content.find(node => node.tag === 'meta')
+			: undefined
+		expect(meta?.attrs.message_association_type).toBe('sticker_annotation')
 	})
 
 	it('sendMessage stickerReact content carries the same association', async () => {

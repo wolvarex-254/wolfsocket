@@ -614,6 +614,15 @@ export type AnyRegularMessageContent = (
 			markdownTable: string
 			tableTitle?: string
 	  } & Contextable)
+	| ({
+			/**
+			 * wolfsocket: text with Markdown links, e.g.
+			 * `Visit [ProwlPay](https://prowlpay.co.ke) for more info`, sent
+			 * through the AI rich-response renderer so the label renders as
+			 * blue clickable text. Client-gated; phone-test before relying on it.
+			 */
+			linkedText: string
+	  } & Contextable)
 	| {
 			/** wolfsocket: set a chat theme (colour scheme and/or wallpaper). */
 			chatTheme: ChatThemeContent

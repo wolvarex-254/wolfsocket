@@ -57,7 +57,7 @@ import {
 } from './messages-media'
 import { registerNewsletterMediaHandle } from './newsletter-media'
 import { shouldIncludeReportingToken } from './reporting-utils'
-import { markdownToAIRichResponse } from './rich-response'
+import { linkedTextToAIRichResponse, markdownToAIRichResponse } from './rich-response'
 import { prepareStickerPackMessage } from './sticker-pack'
 import { canCarryStickerSound, readSoundSticker, readStickerSound, wrapSoundSticker } from './sticker-sound'
 
@@ -706,6 +706,10 @@ export const generateWAMessageContent = async (
 		m.extendedTextMessage = extContent
 	} else if (hasNonNullishProperty(message, 'markdownTable')) {
 		const richResponse = markdownToAIRichResponse(message.markdownTable, { title: message.tableTitle })
+		richResponse.contextInfo = { ...richResponse.contextInfo, ...message.contextInfo }
+		m.botForwardedMessage = { message: { richResponseMessage: richResponse } }
+	} else if (hasNonNullishProperty(message, 'linkedText')) {
+		const richResponse = linkedTextToAIRichResponse(message.linkedText)
 		richResponse.contextInfo = { ...richResponse.contextInfo, ...message.contextInfo }
 		m.botForwardedMessage = { message: { richResponseMessage: richResponse } }
 	} else if (hasNonNullishProperty(message, 'contacts')) {

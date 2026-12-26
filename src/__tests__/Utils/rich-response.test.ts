@@ -1,4 +1,4 @@
-import { generateWAMessageContent, parseMarkdownTables } from '../../Utils'
+import { generateWAMessageContent, linkedTextToAIRichResponse, parseMarkdownTables } from '../../Utils'
 
 describe('native markdown tables', () => {
 	it('parses prose and a Markdown table into rich submessages', () => {
@@ -38,5 +38,28 @@ describe('native markdown tables', () => {
 			forwardOrigin: 4,
 			forwardedAiBotMessageInfo: { botJid: '867051314767696@bot' }
 		})
+	})
+})
+
+describe('linked text', () => {
+	it('builds a rich-response text submessage carrying the Markdown link', async () => {
+		const message = await generateWAMessageContent(
+			{ linkedText: 'Visit [ProwlPay](https://prowlpay.co.ke) for more info' },
+			{} as never
+		)
+
+		const rich = message.botForwardedMessage?.message?.richResponseMessage
+		expect(rich?.messageType).toBe(1)
+		expect(rich?.submessages).toEqual([
+			{ messageType: 2, messageText: 'Visit [ProwlPay](https://prowlpay.co.ke) for more info' }
+		])
+		expect(rich?.contextInfo).toMatchObject({
+			forwardedAiBotMessageInfo: { botJid: '867051314767696@bot' }
+		})
+	})
+
+	it('rejects text without a Markdown link', () => {
+		expect(() => linkedTextToAIRichResponse('Visit ProwlPay for more info')).toThrow(TypeError)
+		expect(() => linkedTextToAIRichResponse('')).toThrow(TypeError)
 	})
 })
